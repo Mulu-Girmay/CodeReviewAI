@@ -94,6 +94,7 @@ Validation is organized according to the boundary being validated.
 Each feature owns its request validation schemas.
 
 Examples:
+
 - Authentication request validation.
 - User request validation.
 - Code review submission validation.

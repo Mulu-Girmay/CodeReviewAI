@@ -25,21 +25,25 @@ The system uses a provider-independent AI gateway to support multiple AI provide
 ## Technology Stack
 
 ### Frontend
+
 - React
 - TypeScript
 - Vite
 - Progressive Web App (PWA)
 
 ### Backend
+
 - Node.js
 - Express.js
 - TypeScript
 
 ### Database
+
 - PostgreSQL
 - Prisma ORM
 
 ### AI Engineering
+
 - Custom AI Gateway
 - OpenAI
 - Google Gemini
@@ -47,6 +51,7 @@ The system uses a provider-independent AI gateway to support multiple AI provide
 - Zod
 
 ### Testing and Deployment
+
 - Vitest
 - Supertest
 - Pino

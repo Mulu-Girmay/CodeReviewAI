@@ -1,1 +1,1 @@
-git diff --cached --check
+npm run format:check
