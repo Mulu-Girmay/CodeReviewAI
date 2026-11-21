@@ -6,3 +6,321 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+// ==========================================
+// ENUMS
+// ==========================================
+
+enum UserRole {
+  DEVELOPER
+  ADMINISTRATOR
+}
+
+enum UserStatus {
+  PENDING_VERIFICATION
+  ACTIVE
+  DISABLED
+}
+
+enum InputType {
+  PASTE
+  FILE_UPLOAD
+}
+
+enum ProgrammingLanguage {
+  JAVASCRIPT
+  TYPESCRIPT
+  PYTHON
+  JAVA
+  CSHARP
+  GO
+}
+
+enum ReviewStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+enum FailureReason {
+  PROVIDERS_UNAVAILABLE
+  TIMEOUT
+  INVALID_AI_RESPONSE
+  INTERNAL_ERROR
+}
+
+enum FindingCategory {
+  BUG
+  SECURITY
+  PERFORMANCE
+  CODE_QUALITY
+}
+
+enum FindingSeverity {
+  CRITICAL
+  HIGH
+  MEDIUM
+  LOW
+  INFO
+}
+
+enum ProviderRequestStatus {
+  SUCCESS
+  FAILURE
+}
+
+enum ProviderErrorCategory {
+  AUTHENTICATION
+  RATE_LIMIT
+  TIMEOUT
+  NETWORK
+  INVALID_RESPONSE
+  PROVIDER_ERROR
+  UNKNOWN
+}
+
+// ==========================================
+// 1. USER
+// ==========================================
+
+model User {
+  id                         String     @id @default(uuid()) @db.Uuid
+  name                       String     @db.VarChar(100)
+  email                      String     @db.VarChar(254)
+  passwordHash               String     @db.VarChar(255)
+  role                       UserRole   @default(DEVELOPER)
+  status                     UserStatus @default(PENDING_VERIFICATION)
+  emailVerifiedAt            DateTime?  @db.Timestamptz(6)
+  emailVerificationTokenHash String?    @db.VarChar(255)
+  emailVerificationExpiresAt DateTime?  @db.Timestamptz(6)
+  privacyAcceptedAt          DateTime?  @db.Timestamptz(6)
+  privacyPolicyVersion       String?    @db.VarChar(50)
+  failedLoginCount           Int        @default(0)
+  lockedUntil                DateTime?  @db.Timestamptz(6)
+  lastLoginAt                DateTime?  @db.Timestamptz(6)
+  createdAt                  DateTime   @default(now()) @db.Timestamptz(6)
+  updatedAt                  DateTime   @updatedAt @db.Timestamptz(6)
+
+  reviews       Review[]
+  refreshTokens RefreshToken[]
+  auditLogs     AuditLog[]
+  usageRecords  UsageRecord[]
+
+  @@index([email])
+}
+
+// ==========================================
+// 2. REVIEW
+// ==========================================
+
+model Review {
+  id     String @id @default(uuid()) @db.Uuid
+  userId String @db.Uuid
+
+  inputType           InputType
+  fileName            String?             @db.VarChar(255)
+  programmingLanguage ProgrammingLanguage
+
+  status ReviewStatus @default(PENDING)
+
+  contentHash  String @db.VarChar(64)
+  lineCount    Int
+  attemptCount Int    @default(0)
+
+  summary       String? @db.Text
+  provider      String? @db.VarChar(100)
+  model         String? @db.VarChar(150)
+  promptVersion String? @db.VarChar(50)
+
+  failureReason  FailureReason?
+  failureMessage String?        @db.Text
+
+  startedAt  DateTime? @db.Timestamptz(6)
+  finishedAt DateTime? @db.Timestamptz(6)
+  expiresAt  DateTime  @db.Timestamptz(6)
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  // Relationships
+  user               User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  source             ReviewSource?
+  findings           Finding[]
+  statusHistory      ReviewStatusHistory[]
+  providerActivities ProviderActivity[]
+
+  @@index([userId, createdAt])
+  @@index([userId, contentHash, createdAt])
+  @@index([expiresAt])
+}
+
+// ==========================================
+// 3. REVIEW SOURCE
+// ==========================================
+
+model ReviewSource {
+  reviewId   String   @id @db.Uuid
+  sourceCode String   @db.Text
+  createdAt  DateTime @default(now()) @db.Timestamptz(6)
+
+  // One-to-one relationship
+  review Review @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+}
+
+// ==========================================
+// 4. FINDING
+// ==========================================
+
+model Finding {
+  id       String @id @default(uuid()) @db.Uuid
+  reviewId String @db.Uuid
+
+  category FindingCategory
+  severity FindingSeverity
+
+  title       String @db.VarChar(255)
+  description String @db.Text
+  explanation String @db.Text
+
+  lineStart          Int?
+  lineEnd            Int?
+  locationUnverified Boolean @default(false)
+
+  recommendation String  @db.Text
+  suggestedCode  String? @db.Text
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  review Review @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+
+  @@index([reviewId])
+  @@index([reviewId, severity])
+}
+
+// ==========================================
+// 5. REVIEW STATUS HISTORY
+// ==========================================
+
+model ReviewStatusHistory {
+  id       String @id @default(uuid()) @db.Uuid
+  reviewId String @db.Uuid
+
+  previousStatus ReviewStatus?
+  newStatus      ReviewStatus
+  reason         String?       @db.Text
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  review Review @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+
+  @@index([reviewId, createdAt])
+}
+
+// ==========================================
+// 6. PROVIDER ACTIVITY
+// ==========================================
+
+model ProviderActivity {
+  id       String  @id @default(uuid()) @db.Uuid
+  reviewId String? @db.Uuid
+
+  provider      String @db.VarChar(100)
+  model         String @db.VarChar(150)
+  attemptNumber Int
+
+  requestStatus ProviderRequestStatus
+
+  inputTokens  BigInt?
+  outputTokens BigInt?
+  latencyMs    Int?
+
+  errorCategory ProviderErrorCategory?
+  errorMessage  String?                @db.VarChar(200)
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  review Review? @relation(fields: [reviewId], references: [id], onDelete: SetNull)
+
+  @@index([reviewId])
+  @@index([provider, createdAt])
+  @@index([createdAt])
+}
+
+// ==========================================
+// 7. REFRESH TOKEN
+// ==========================================
+
+model RefreshToken {
+  id     String @id @default(uuid()) @db.Uuid
+  userId String @db.Uuid
+
+  tokenHash String @unique @db.VarChar(255)
+  familyId  String @db.Uuid
+
+  replacedById String? @db.Uuid
+
+  expiresAt  DateTime  @db.Timestamptz(6)
+  revokedAt  DateTime? @db.Timestamptz(6)
+  lastUsedAt DateTime? @db.Timestamptz(6)
+
+  userAgent String? @db.VarChar(500)
+  ipAddress String? @db.VarChar(45)
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  replacedBy   RefreshToken?  @relation("RefreshTokenReplacement", fields: [replacedById], references: [id], onDelete: SetNull)
+  replacements RefreshToken[] @relation("RefreshTokenReplacement")
+
+  @@index([userId])
+  @@index([familyId])
+  @@index([expiresAt])
+}
+
+// ==========================================
+// 8. AUDIT LOG
+// ==========================================
+
+model AuditLog {
+  id          String  @id @default(uuid()) @db.Uuid
+  actorUserId String? @db.Uuid
+
+  action       String  @db.VarChar(100)
+  resourceType String  @db.VarChar(100)
+  resourceId   String? @db.VarChar(100)
+
+  metadata  Json?
+  ipAddress String? @db.VarChar(45)
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  actor User? @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([actorUserId, createdAt])
+  @@index([createdAt])
+}
+
+// ==========================================
+// 9. USAGE RECORD
+// ==========================================
+
+model UsageRecord {
+  id     String @id @default(uuid()) @db.Uuid
+  userId String @db.Uuid
+
+  date DateTime @db.Date
+
+  reviewCount  Int    @default(0)
+  inputTokens  BigInt @default(0)
+  outputTokens BigInt @default(0)
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, date])
+}
