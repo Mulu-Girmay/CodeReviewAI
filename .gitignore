@@ -1,2 +1,7 @@
 node_modules/
 .env
+# AI coding agent generated skills
+.claude/
+.cursor/
+.agents/
+.devin/
