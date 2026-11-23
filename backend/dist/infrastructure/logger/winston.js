@@ -11,9 +11,7 @@ const logger = winston_1.default.createLogger({
         service: 'code-review-backend',
     },
     format: winston_1.default.format.combine(winston_1.default.format.timestamp(), winston_1.default.format.errors({ stack: true }), winston_1.default.format.json()),
-    transports: [
-        new winston_1.default.transports.Console(),
-    ],
+    transports: [new winston_1.default.transports.Console()],
 });
 exports.default = logger;
 //# sourceMappingURL=winston.js.map

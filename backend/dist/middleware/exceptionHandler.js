@@ -12,9 +12,7 @@ const exceptionHandler = (error, req, res, next) => {
         return next(error);
     }
     const statusCode = error instanceof app_error_js_1.AppError ? error.statusCode : 500;
-    const message = error instanceof app_error_js_1.AppError
-        ? error.message
-        : 'Internal server error';
+    const message = error instanceof app_error_js_1.AppError ? error.message : 'Internal server error';
     winston_js_1.default.error('Request failed', {
         method: req.method,
         path: req.originalUrl,
