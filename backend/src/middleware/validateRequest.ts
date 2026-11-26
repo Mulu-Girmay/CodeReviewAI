@@ -4,7 +4,6 @@ import { AppError } from '../common/errors/app-error.js';
 import { registerSchema } from '../modules/auth/auth.validation.js';
 
 type RequestTarget = 'body' | 'query' | 'params';
-export type RegisterInput = z.infer<typeof registerSchema>;
 export const validateRequest = (
   schema: z.ZodType,
   target: RequestTarget = 'body',

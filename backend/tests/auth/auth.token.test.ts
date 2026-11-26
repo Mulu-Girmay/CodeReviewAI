@@ -1,0 +1,70 @@
+import { describe, expect, it } from 'vitest';
+import jwt from 'jsonwebtoken';
+
+import {
+  generateAccessToken,
+  generateRefreshToken,
+  verifyAccessToken,
+  verifyRefreshToken,
+} from '../../src/modules/auth/auth.token.js';
+
+import { env } from '../../src/config/environment.js';
+
+describe('Auth Token Service', () => {
+  const userId = 'user-123';
+
+  describe('Access token', () => {
+    it('should generate and verify an access token', () => {
+      const token = generateAccessToken(userId);
+
+      const payload = verifyAccessToken(token);
+
+      expect(payload.sub).toBe(userId);
+      expect(payload.type).toBe('access');
+    });
+
+    it('should reject an expired access token', () => {
+      const expiredToken = jwt.sign({ type: 'access' }, env.JWT_ACCESS_SECRET, {
+        subject: userId,
+        expiresIn: '-1s',
+        algorithm: 'HS256',
+      });
+
+      expect(() => verifyAccessToken(expiredToken)).toThrow();
+    });
+  });
+
+  describe('Refresh token', () => {
+    it('should generate and verify a refresh token', () => {
+      const token = generateRefreshToken(userId);
+
+      const payload = verifyRefreshToken(token);
+
+      expect(payload.sub).toBe(userId);
+      expect(payload.type).toBe('refresh');
+    });
+  });
+
+  describe('Token security', () => {
+    it('should reject a refresh token used as an access token', () => {
+      const refreshToken = generateRefreshToken(userId);
+
+      expect(() => verifyAccessToken(refreshToken)).toThrow();
+    });
+
+    it('should reject an access token used as a refresh token', () => {
+      const accessToken = generateAccessToken(userId);
+
+      expect(() => verifyRefreshToken(accessToken)).toThrow();
+    });
+
+    it('should reject a token with an invalid signature', () => {
+      const token = jwt.sign({ type: 'access' }, 'some-different-secret-that-is-not-correct', {
+        subject: userId,
+        expiresIn: '15m',
+      });
+
+      expect(() => verifyAccessToken(token)).toThrow();
+    });
+  });
+});
