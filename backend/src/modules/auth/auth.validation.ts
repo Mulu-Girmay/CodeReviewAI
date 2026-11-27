@@ -32,3 +32,14 @@ export const refreshSchema = z.object({
 });
 
 export type RefreshInput = z.infer<typeof refreshSchema>;
+export const verifyEmailSchema = z.object({
+  token: z.string().length(64, 'Invalid verification token'),
+});
+
+export type VerifyEmailInput = z.infer<typeof verifyEmailSchema>;
+
+export const resendVerificationSchema = z.object({
+  email: z.string().trim().email().max(254),
+});
+
+export type ResendVerificationInput = z.infer<typeof resendVerificationSchema>;

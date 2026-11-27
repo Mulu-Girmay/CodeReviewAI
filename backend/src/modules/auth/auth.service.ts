@@ -10,12 +10,23 @@ import { createRefreshToken } from './auth.repository.js';
 import { verifyRefreshToken } from './auth.token.js';
 import type { LoginInput } from './auth.validation.js';
 import type { RegisterInput } from './auth.validation.js';
+import {
+  generateVerificationToken,
+  hashVerificationToken,
+  getVerificationTokenExpiry,
+} from './auth.verification-token.js';
+import { emailService } from '../../infrastructure/email/email.js';
+import { createVerificationEmail } from './auth.email.js';
 
+import { updateVerificationToken } from './auth.repository.js';
+
+import { env } from '../../config/environment.js';
 import {
   findRefreshTokenByHash,
   rotateRefreshToken,
   revokeRefreshTokenFamily,
 } from './auth.repository.js';
+import { findUserByVerificationToken, verifyUserEmail } from './auth.repository.js';
 
 import type { RefreshInput } from './auth.validation.js';
 
@@ -30,11 +41,36 @@ export const registerUser = async (input: RegisterInput) => {
 
   const passwordHash = await argon2.hash(input.password);
 
+  // Generate verification token
+  const verificationToken = generateVerificationToken();
+
+  // Hash token for database storage
+  const verificationTokenHash = hashVerificationToken(verificationToken);
+
+  // Calculate expiration
+  const verificationTokenExpiresAt = getVerificationTokenExpiry();
+
   try {
+    // Create user with verification information
     const user = await createUser({
       name: input.name.trim(),
       email: normalizedEmail,
       passwordHash,
+      verificationTokenHash,
+      verificationTokenExpiresAt,
+    });
+
+    // Construct frontend verification URL
+    const verificationUrl = new URL('/verify-email', env.FRONTEND_URL);
+    verificationUrl.searchParams.set('token', verificationToken);
+
+    // Prepare email
+    const emailContent = createVerificationEmail(verificationUrl.toString());
+
+    // Send verification email
+    await emailService.sendEmail({
+      to: user.email,
+      ...emailContent,
     });
 
     return {
@@ -44,6 +80,7 @@ export const registerUser = async (input: RegisterInput) => {
       role: user.role,
       status: user.status,
       createdAt: user.createdAt,
+      message: 'Registration successful. Please check your email to verify your account.',
     };
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
@@ -184,4 +221,62 @@ export const logoutUser = async (input: RefreshInput): Promise<void> => {
   }
 
   await revokeRefreshTokenFamily(storedToken.familyId);
+};
+export const verifyEmail = async (token: string) => {
+  // Step 1: Hash the original token
+  const tokenHash = hashVerificationToken(token);
+
+  // Step 2: Find a user with a matching, unexpired token
+  const user = await findUserByVerificationToken(tokenHash);
+
+  if (!user) {
+    throw new AppError('Invalid or expired verification token', 400);
+  }
+
+  // Step 3: Atomically activate the account and consume the token
+  const result = await verifyUserEmail(user.id, tokenHash);
+
+  // Step 4: Check whether the update succeeded
+  if (result.count === 0) {
+    throw new AppError('Invalid or expired verification token', 400);
+  }
+
+  return {
+    message: 'Email verified successfully',
+  };
+};
+export const resendVerificationEmail = async (email: string) => {
+  const normalizedEmail = email.trim().toLowerCase();
+
+  const user = await findUserByEmail(normalizedEmail);
+
+  const response = {
+    message: 'If an eligible account exists, a verification email will be sent.',
+  };
+
+  if (!user || user.status !== 'PENDING_VERIFICATION') {
+    return response;
+  }
+
+  const verificationToken = generateVerificationToken();
+  const tokenHash = hashVerificationToken(verificationToken);
+  const expiresAt = getVerificationTokenExpiry();
+
+  const result = await updateVerificationToken(user.id, tokenHash, expiresAt);
+
+  if (result.count === 0) {
+    return response;
+  }
+
+  const verificationUrl = new URL('/verify-email', env.FRONTEND_URL);
+  verificationUrl.searchParams.set('token', verificationToken);
+
+  const emailContent = createVerificationEmail(verificationUrl.toString());
+
+  await emailService.sendEmail({
+    to: user.email,
+    ...emailContent,
+  });
+
+  return response;
 };

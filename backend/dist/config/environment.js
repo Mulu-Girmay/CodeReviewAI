@@ -11,6 +11,10 @@ const environmentSchema = zod_1.z.object({
     JWT_REFRESH_SECRET: zod_1.z.string().min(32),
     JWT_ACCESS_EXPIRES_IN: zod_1.z.string().default('15m'),
     JWT_REFRESH_EXPIRES_IN: zod_1.z.string().default('7d'),
+    EMAIL_USER: zod_1.z.string().email(),
+    EMAIL_APP_PASSWORD: zod_1.z.string().min(1),
+    EMAIL_FROM: zod_1.z.string().email(),
+    FRONTEND_URL: zod_1.z.string().url(),
 });
 const result = environmentSchema.safeParse(process.env);
 if (!result.success) {

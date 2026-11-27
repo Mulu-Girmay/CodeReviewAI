@@ -41,7 +41,11 @@ describe('Auth Service - registerUser', () => {
   it('should register a user successfully', async () => {
     const result = await registerUser(registrationInput);
 
-    expect(result).toEqual(mockUser);
+    expect(result).toEqual({
+      ...mockUser,
+      message: 'Registration successful. Please check your email to verify your account.',
+    });
+
     expect(findUserByEmailMock).toHaveBeenCalledWith('developer@example.com');
     expect(createUserMock).toHaveBeenCalledOnce();
   });

@@ -9,8 +9,13 @@ const environmentSchema = z.object({
   JWT_REFRESH_SECRET: z.string().min(32),
   JWT_ACCESS_EXPIRES_IN: z.string().default('15m'),
   JWT_REFRESH_EXPIRES_IN: z.string().default('7d'),
+  EMAIL_USER: z.string().email(),
+  EMAIL_APP_PASSWORD: z.string().min(1),
+  EMAIL_FROM: z.string().email(),
+  FRONTEND_URL: z.string().url(),
 });
 
+export type Environment = z.infer<typeof environmentSchema>;
 const result = environmentSchema.safeParse(process.env);
 
 if (!result.success) {

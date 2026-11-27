@@ -2,8 +2,9 @@ import type { NextFunction, RequestHandler } from 'express';
 import type { Request, Response } from 'express';
 import type { RefreshInput } from './auth.validation.js';
 import type { RegisterInput } from './auth.validation.js';
-import { logoutUser, registerUser } from './auth.service.js';
+import { logoutUser, registerUser, resendVerificationEmail } from './auth.service.js';
 import { refreshUserTokens } from './auth.service.js';
+import { verifyEmail } from './auth.service.js';
 
 export const register: RequestHandler = async (req, res, next) => {
   try {
@@ -56,6 +57,24 @@ export const logout = async (req: Request, res: Response, next: NextFunction): P
     res.status(200).json({
       message: 'Logged out successfully',
     });
+  } catch (error) {
+    next(error);
+  }
+};
+export const verifyEmailController: RequestHandler = async (req, res, next) => {
+  try {
+    const result = await verifyEmail(req.body.token);
+    res.status(200).json(result);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const resendVerificationController: RequestHandler = async (req, res, next) => {
+  try {
+    const result = await resendVerificationEmail(req.body.email);
+
+    res.status(200).json(result);
   } catch (error) {
     next(error);
   }
