@@ -1,7 +1,6 @@
 import type { RequestHandler } from 'express';
 import { z } from 'zod';
 import { AppError } from '../common/errors/app-error.js';
-import { registerSchema } from '../modules/auth/auth.validation.js';
 
 type RequestTarget = 'body' | 'query' | 'params';
 export const validateRequest = (

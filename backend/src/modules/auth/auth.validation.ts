@@ -19,3 +19,16 @@ export const registerSchema = z.object({
     .min(8, 'Password must contain at least 8 characters')
     .max(128, 'Password cannot exceed 128 characters'),
 });
+
+export const loginSchema = z.object({
+  email: z.string().trim().email('Please provide a valid email address').max(254),
+  password: z.string().min(1, 'Password is required').max(128),
+});
+
+export type LoginInput = z.infer<typeof loginSchema>;
+
+export const refreshSchema = z.object({
+  refreshToken: z.string().min(1, 'Refresh token is required'),
+});
+
+export type RefreshInput = z.infer<typeof refreshSchema>;

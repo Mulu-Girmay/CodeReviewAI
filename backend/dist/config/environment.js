@@ -7,6 +7,10 @@ const environmentSchema = zod_1.z.object({
     PORT: zod_1.z.coerce.number().int().positive().default(3000),
     NODE_ENV: zod_1.z.enum(['development', 'production', 'test']).default('development'),
     DATABASE_URL: zod_1.z.string().url(),
+    JWT_ACCESS_SECRET: zod_1.z.string().min(32),
+    JWT_REFRESH_SECRET: zod_1.z.string().min(32),
+    JWT_ACCESS_EXPIRES_IN: zod_1.z.string().default('15m'),
+    JWT_REFRESH_EXPIRES_IN: zod_1.z.string().default('7d'),
 });
 const result = environmentSchema.safeParse(process.env);
 if (!result.success) {

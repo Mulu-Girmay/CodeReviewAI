@@ -1,7 +1,9 @@
-import type { RequestHandler } from 'express';
-
+import type { NextFunction, RequestHandler } from 'express';
+import type { Request, Response } from 'express';
+import type { RefreshInput } from './auth.validation.js';
 import type { RegisterInput } from './auth.validation.js';
-import { registerUser } from './auth.service.js';
+import { logoutUser, registerUser } from './auth.service.js';
+import { refreshUserTokens } from './auth.service.js';
 
 export const register: RequestHandler = async (req, res, next) => {
   try {
@@ -12,6 +14,47 @@ export const register: RequestHandler = async (req, res, next) => {
     res.status(201).json({
       message: 'Registration successful',
       data: user,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+import type { LoginInput } from './auth.validation.js';
+import { loginUser } from './auth.service.js';
+
+export const login: RequestHandler = async (req, res, next) => {
+  try {
+    const input = req.body as LoginInput;
+    const result = await loginUser(input);
+
+    res.status(200).json({
+      message: 'Login successful',
+      data: result,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const refresh: RequestHandler = async (req, res, next) => {
+  try {
+    const input = req.body as RefreshInput;
+    const tokens = await refreshUserTokens(input);
+
+    res.status(200).json({
+      message: 'Tokens refreshed successfully',
+      data: tokens,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+export const logout = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    await logoutUser(req.body as RefreshInput);
+
+    res.status(200).json({
+      message: 'Logged out successfully',
     });
   } catch (error) {
     next(error);

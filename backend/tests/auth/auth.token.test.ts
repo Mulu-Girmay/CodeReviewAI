@@ -12,10 +12,11 @@ import { env } from '../../src/config/environment.js';
 
 describe('Auth Token Service', () => {
   const userId = 'user-123';
+  const userRole = 'DEVELOPER';
 
   describe('Access token', () => {
     it('should generate and verify an access token', () => {
-      const token = generateAccessToken(userId);
+      const token = generateAccessToken(userId, userRole);
 
       const payload = verifyAccessToken(token);
 
@@ -53,7 +54,7 @@ describe('Auth Token Service', () => {
     });
 
     it('should reject an access token used as a refresh token', () => {
-      const accessToken = generateAccessToken(userId);
+      const accessToken = generateAccessToken(userId, userRole);
 
       expect(() => verifyRefreshToken(accessToken)).toThrow();
     });

@@ -4,12 +4,14 @@ import request from 'supertest';
 import app from '../../src/app.js';
 import { AppError } from '../../src/common/errors/app-error.js';
 
-const { registerUserMock } = vi.hoisted(() => ({
+const { registerUserMock, loginUserMock } = vi.hoisted(() => ({
   registerUserMock: vi.fn(),
+  loginUserMock: vi.fn(),
 }));
 
 vi.mock('../../src/modules/auth/auth.service.js', () => ({
   registerUser: registerUserMock,
+  loginUser: loginUserMock,
 }));
 
 describe('POST /api/auth/register', () => {
@@ -72,5 +74,28 @@ describe('POST /api/auth/register', () => {
 
     expect(response.status).toBe(409);
     expect(registerUserMock).toHaveBeenCalledOnce();
+  });
+  it('should login successfully', async () => {
+    loginUserMock.mockResolvedValue({
+      user: {
+        id: 'user-123',
+        name: 'Mulu',
+        email: 'developer@example.com',
+        role: 'DEVELOPER',
+      },
+      tokens: {
+        accessToken: 'access-token',
+        refreshToken: 'refresh-token',
+      },
+    });
+
+    const response = await request(app).post('/api/auth/login').send({
+      email: 'developer@example.com',
+      password: 'StrongPassword123',
+    });
+
+    expect(response.status).toBe(200);
+    expect(response.body.data.tokens.accessToken).toBe('access-token');
+    expect(response.body.data.tokens.refreshToken).toBe('refresh-token');
   });
 });

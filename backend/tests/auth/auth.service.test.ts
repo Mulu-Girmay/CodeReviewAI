@@ -1,19 +1,20 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import argon2 from 'argon2';
 import { Prisma } from '../../src/generated/prisma/client.js';
-import { AppError } from '../../src/common/errors/app-error.js';
-
-const { findUserByEmailMock, createUserMock } = vi.hoisted(() => ({
+import { generateAccessToken, generateRefreshToken } from '../../src/modules/auth/auth.token.js';
+const { findUserByEmailMock, createUserMock, createRefreshTokenMock } = vi.hoisted(() => ({
   findUserByEmailMock: vi.fn(),
   createUserMock: vi.fn(),
+  createRefreshTokenMock: vi.fn(),
 }));
 
 vi.mock('../../src/modules/auth/auth.repository.js', () => ({
   findUserByEmail: findUserByEmailMock,
   createUser: createUserMock,
+  createRefreshToken: createRefreshTokenMock,
 }));
 
-import { registerUser } from '../../src/modules/auth/auth.service.js';
+import { loginUser, registerUser } from '../../src/modules/auth/auth.service.js';
 
 const registrationInput = {
   name: 'Mulu',
@@ -105,5 +106,83 @@ describe('Auth Service - registerUser', () => {
     createUserMock.mockRejectedValue(databaseError);
 
     await expect(registerUser(registrationInput)).rejects.toBe(databaseError);
+  });
+});
+describe('loginUser', async () => {
+  const activeUser = {
+    ...mockUser,
+    status: 'ACTIVE',
+    passwordHash: await argon2.hash('StrongPassword123'),
+  };
+
+  it('should login successfully with valid credentials', async () => {
+    findUserByEmailMock.mockResolvedValue(activeUser);
+
+    const result = await loginUser({
+      email: 'developer@example.com',
+      password: 'StrongPassword123',
+    });
+
+    expect(result.user.id).toBe(activeUser.id);
+    expect(result.tokens.accessToken).toBeDefined();
+    expect(result.tokens.refreshToken).toBeDefined();
+  });
+
+  it('should reject an unknown email', async () => {
+    findUserByEmailMock.mockResolvedValue(null);
+
+    await expect(
+      loginUser({
+        email: 'unknown@example.com',
+        password: 'StrongPassword123',
+      }),
+    ).rejects.toMatchObject({
+      statusCode: 401,
+    });
+  });
+
+  it('should reject an incorrect password', async () => {
+    findUserByEmailMock.mockResolvedValue(activeUser);
+
+    await expect(
+      loginUser({
+        email: 'developer@example.com',
+        password: 'WrongPassword123',
+      }),
+    ).rejects.toMatchObject({
+      statusCode: 401,
+    });
+  });
+
+  it('should reject a pending account', async () => {
+    findUserByEmailMock.mockResolvedValue({
+      ...activeUser,
+      status: 'PENDING_VERIFICATION',
+    });
+
+    await expect(
+      loginUser({
+        email: 'developer@example.com',
+        password: 'StrongPassword123',
+      }),
+    ).rejects.toMatchObject({
+      statusCode: 403,
+    });
+  });
+
+  it('should reject a disabled account', async () => {
+    findUserByEmailMock.mockResolvedValue({
+      ...activeUser,
+      status: 'DISABLED',
+    });
+
+    await expect(
+      loginUser({
+        email: 'developer@example.com',
+        password: 'StrongPassword123',
+      }),
+    ).rejects.toMatchObject({
+      statusCode: 403,
+    });
   });
 });

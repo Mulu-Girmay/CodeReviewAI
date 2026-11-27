@@ -1,10 +1,23 @@
 import argon2 from 'argon2';
 import { Prisma } from '../../generated/prisma/client.js';
-
+import { findUserById } from './auth.repository.js';
 import { AppError } from '../../common/errors/app-error.js';
 import { createUser, findUserByEmail } from './auth.repository.js';
-
+import { generateAccessToken, generateRefreshToken } from './auth.token.js';
+import { randomUUID } from 'node:crypto';
+import { hashRefreshToken } from './auth.crypto.js';
+import { createRefreshToken } from './auth.repository.js';
+import { verifyRefreshToken } from './auth.token.js';
+import type { LoginInput } from './auth.validation.js';
 import type { RegisterInput } from './auth.validation.js';
+
+import {
+  findRefreshTokenByHash,
+  rotateRefreshToken,
+  revokeRefreshTokenFamily,
+} from './auth.repository.js';
+
+import type { RefreshInput } from './auth.validation.js';
 
 export const registerUser = async (input: RegisterInput) => {
   const normalizedEmail = input.email.trim().toLowerCase();
@@ -39,4 +52,136 @@ export const registerUser = async (input: RegisterInput) => {
 
     throw error;
   }
+};
+export const loginUser = async (input: LoginInput) => {
+  const normalizedEmail = input.email.trim().toLowerCase();
+
+  const user = await findUserByEmail(normalizedEmail);
+
+  if (!user) {
+    throw new AppError('Invalid email or password', 401);
+  }
+
+  if (user.status !== 'ACTIVE') {
+    throw new AppError('Your account is not active', 403);
+  }
+
+  const isPasswordValid = await argon2.verify(user.passwordHash, input.password);
+
+  if (!isPasswordValid) {
+    throw new AppError('Invalid email or password', 401);
+  }
+
+  const accessToken = generateAccessToken(user.id, user.role);
+  const refreshToken = generateRefreshToken(user.id);
+
+  const refreshTokenPayload = verifyRefreshToken(refreshToken);
+
+  const tokenHash = hashRefreshToken(refreshToken);
+
+  const familyId = randomUUID();
+
+  await createRefreshToken({
+    userId: user.id,
+    tokenHash,
+    familyId,
+    expiresAt: new Date(refreshTokenPayload.exp! * 1000),
+  });
+
+  return {
+    user: {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+    },
+    tokens: {
+      accessToken,
+      refreshToken,
+    },
+  };
+};
+
+export const refreshUserTokens = async (input: RefreshInput) => {
+  let payload;
+
+  try {
+    payload = verifyRefreshToken(input.refreshToken);
+  } catch {
+    throw new AppError('Invalid or expired refresh token', 401);
+  }
+
+  const tokenHash = hashRefreshToken(input.refreshToken);
+
+  const storedToken = await findRefreshTokenByHash(tokenHash);
+
+  if (!storedToken) {
+    throw new AppError('Invalid or expired refresh token', 401);
+  }
+
+  if (storedToken.revokedAt) {
+    await revokeRefreshTokenFamily(storedToken.familyId);
+
+    throw new AppError('Refresh token reuse detected. Please log in again.', 401);
+  }
+
+  if (storedToken.expiresAt <= new Date()) {
+    throw new AppError('Invalid or expired refresh token', 401);
+  }
+
+  if (storedToken.userId !== payload.sub) {
+    throw new AppError('Invalid refresh token', 401);
+  }
+  const user = await findUserById(storedToken.userId);
+
+  if (!user || user.status !== 'ACTIVE') {
+    await revokeRefreshTokenFamily(storedToken.familyId);
+
+    throw new AppError('Account is not active', 401);
+  }
+  const newRefreshToken = generateRefreshToken(storedToken.userId);
+  const newPayload = verifyRefreshToken(newRefreshToken);
+
+  const newTokenHash = hashRefreshToken(newRefreshToken);
+
+  const rotatedToken = await rotateRefreshToken({
+    oldTokenId: storedToken.id,
+    newTokenHash,
+    familyId: storedToken.familyId,
+    userId: storedToken.userId,
+    expiresAt: new Date(newPayload.exp! * 1000),
+  });
+
+  if (!rotatedToken) {
+    await revokeRefreshTokenFamily(storedToken.familyId);
+
+    throw new AppError('Refresh token reuse detected. Please log in again.', 401);
+  }
+
+  const accessToken = generateAccessToken(storedToken.userId, user.role);
+
+  return {
+    accessToken,
+    refreshToken: newRefreshToken,
+  };
+};
+
+export const logoutUser = async (input: RefreshInput): Promise<void> => {
+  let payload;
+
+  try {
+    payload = verifyRefreshToken(input.refreshToken);
+  } catch {
+    // An invalid or expired token cannot identify a session to revoke.
+    return;
+  }
+
+  const tokenHash = hashRefreshToken(input.refreshToken);
+  const storedToken = await findRefreshTokenByHash(tokenHash);
+
+  if (!storedToken || storedToken.userId !== payload.sub) {
+    return;
+  }
+
+  await revokeRefreshTokenFamily(storedToken.familyId);
 };
