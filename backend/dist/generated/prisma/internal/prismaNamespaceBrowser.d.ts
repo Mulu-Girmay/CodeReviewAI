@@ -54,6 +54,8 @@ export declare const UserScalarFieldEnum: {
     readonly emailVerifiedAt: "emailVerifiedAt";
     readonly emailVerificationTokenHash: "emailVerificationTokenHash";
     readonly emailVerificationExpiresAt: "emailVerificationExpiresAt";
+    readonly passwordResetTokenHash: "passwordResetTokenHash";
+    readonly passwordResetExpiresAt: "passwordResetExpiresAt";
     readonly privacyAcceptedAt: "privacyAcceptedAt";
     readonly privacyPolicyVersion: "privacyPolicyVersion";
     readonly failedLoginCount: "failedLoginCount";

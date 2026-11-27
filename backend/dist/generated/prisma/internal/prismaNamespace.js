@@ -132,6 +132,8 @@ exports.UserScalarFieldEnum = {
     emailVerifiedAt: 'emailVerifiedAt',
     emailVerificationTokenHash: 'emailVerificationTokenHash',
     emailVerificationExpiresAt: 'emailVerificationExpiresAt',
+    passwordResetTokenHash: 'passwordResetTokenHash',
+    passwordResetExpiresAt: 'passwordResetExpiresAt',
     privacyAcceptedAt: 'privacyAcceptedAt',
     privacyPolicyVersion: 'privacyPolicyVersion',
     failedLoginCount: 'failedLoginCount',

@@ -29,6 +29,8 @@ export type UserMinAggregateOutputType = {
     emailVerifiedAt: Date | null;
     emailVerificationTokenHash: string | null;
     emailVerificationExpiresAt: Date | null;
+    passwordResetTokenHash: string | null;
+    passwordResetExpiresAt: Date | null;
     privacyAcceptedAt: Date | null;
     privacyPolicyVersion: string | null;
     failedLoginCount: number | null;
@@ -47,6 +49,8 @@ export type UserMaxAggregateOutputType = {
     emailVerifiedAt: Date | null;
     emailVerificationTokenHash: string | null;
     emailVerificationExpiresAt: Date | null;
+    passwordResetTokenHash: string | null;
+    passwordResetExpiresAt: Date | null;
     privacyAcceptedAt: Date | null;
     privacyPolicyVersion: string | null;
     failedLoginCount: number | null;
@@ -65,6 +69,8 @@ export type UserCountAggregateOutputType = {
     emailVerifiedAt: number;
     emailVerificationTokenHash: number;
     emailVerificationExpiresAt: number;
+    passwordResetTokenHash: number;
+    passwordResetExpiresAt: number;
     privacyAcceptedAt: number;
     privacyPolicyVersion: number;
     failedLoginCount: number;
@@ -90,6 +96,8 @@ export type UserMinAggregateInputType = {
     emailVerifiedAt?: true;
     emailVerificationTokenHash?: true;
     emailVerificationExpiresAt?: true;
+    passwordResetTokenHash?: true;
+    passwordResetExpiresAt?: true;
     privacyAcceptedAt?: true;
     privacyPolicyVersion?: true;
     failedLoginCount?: true;
@@ -108,6 +116,8 @@ export type UserMaxAggregateInputType = {
     emailVerifiedAt?: true;
     emailVerificationTokenHash?: true;
     emailVerificationExpiresAt?: true;
+    passwordResetTokenHash?: true;
+    passwordResetExpiresAt?: true;
     privacyAcceptedAt?: true;
     privacyPolicyVersion?: true;
     failedLoginCount?: true;
@@ -126,6 +136,8 @@ export type UserCountAggregateInputType = {
     emailVerifiedAt?: true;
     emailVerificationTokenHash?: true;
     emailVerificationExpiresAt?: true;
+    passwordResetTokenHash?: true;
+    passwordResetExpiresAt?: true;
     privacyAcceptedAt?: true;
     privacyPolicyVersion?: true;
     failedLoginCount?: true;
@@ -221,6 +233,8 @@ export type UserGroupByOutputType = {
     emailVerifiedAt: Date | null;
     emailVerificationTokenHash: string | null;
     emailVerificationExpiresAt: Date | null;
+    passwordResetTokenHash: string | null;
+    passwordResetExpiresAt: Date | null;
     privacyAcceptedAt: Date | null;
     privacyPolicyVersion: string | null;
     failedLoginCount: number;
@@ -250,6 +264,8 @@ export type UserWhereInput = {
     emailVerifiedAt?: Prisma.DateTimeNullableFilter<'User'> | Date | string | null;
     emailVerificationTokenHash?: Prisma.StringNullableFilter<'User'> | string | null;
     emailVerificationExpiresAt?: Prisma.DateTimeNullableFilter<'User'> | Date | string | null;
+    passwordResetTokenHash?: Prisma.StringNullableFilter<'User'> | string | null;
+    passwordResetExpiresAt?: Prisma.DateTimeNullableFilter<'User'> | Date | string | null;
     privacyAcceptedAt?: Prisma.DateTimeNullableFilter<'User'> | Date | string | null;
     privacyPolicyVersion?: Prisma.StringNullableFilter<'User'> | string | null;
     failedLoginCount?: Prisma.IntFilter<'User'> | number;
@@ -272,6 +288,8 @@ export type UserOrderByWithRelationInput = {
     emailVerifiedAt?: Prisma.SortOrderInput | Prisma.SortOrder;
     emailVerificationTokenHash?: Prisma.SortOrderInput | Prisma.SortOrder;
     emailVerificationExpiresAt?: Prisma.SortOrderInput | Prisma.SortOrder;
+    passwordResetTokenHash?: Prisma.SortOrderInput | Prisma.SortOrder;
+    passwordResetExpiresAt?: Prisma.SortOrderInput | Prisma.SortOrder;
     privacyAcceptedAt?: Prisma.SortOrderInput | Prisma.SortOrder;
     privacyPolicyVersion?: Prisma.SortOrderInput | Prisma.SortOrder;
     failedLoginCount?: Prisma.SortOrder;
@@ -297,6 +315,8 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
     emailVerifiedAt?: Prisma.DateTimeNullableFilter<'User'> | Date | string | null;
     emailVerificationTokenHash?: Prisma.StringNullableFilter<'User'> | string | null;
     emailVerificationExpiresAt?: Prisma.DateTimeNullableFilter<'User'> | Date | string | null;
+    passwordResetTokenHash?: Prisma.StringNullableFilter<'User'> | string | null;
+    passwordResetExpiresAt?: Prisma.DateTimeNullableFilter<'User'> | Date | string | null;
     privacyAcceptedAt?: Prisma.DateTimeNullableFilter<'User'> | Date | string | null;
     privacyPolicyVersion?: Prisma.StringNullableFilter<'User'> | string | null;
     failedLoginCount?: Prisma.IntFilter<'User'> | number;
@@ -319,6 +339,8 @@ export type UserOrderByWithAggregationInput = {
     emailVerifiedAt?: Prisma.SortOrderInput | Prisma.SortOrder;
     emailVerificationTokenHash?: Prisma.SortOrderInput | Prisma.SortOrder;
     emailVerificationExpiresAt?: Prisma.SortOrderInput | Prisma.SortOrder;
+    passwordResetTokenHash?: Prisma.SortOrderInput | Prisma.SortOrder;
+    passwordResetExpiresAt?: Prisma.SortOrderInput | Prisma.SortOrder;
     privacyAcceptedAt?: Prisma.SortOrderInput | Prisma.SortOrder;
     privacyPolicyVersion?: Prisma.SortOrderInput | Prisma.SortOrder;
     failedLoginCount?: Prisma.SortOrder;
@@ -345,6 +367,8 @@ export type UserScalarWhereWithAggregatesInput = {
     emailVerifiedAt?: Prisma.DateTimeNullableWithAggregatesFilter<'User'> | Date | string | null;
     emailVerificationTokenHash?: Prisma.StringNullableWithAggregatesFilter<'User'> | string | null;
     emailVerificationExpiresAt?: Prisma.DateTimeNullableWithAggregatesFilter<'User'> | Date | string | null;
+    passwordResetTokenHash?: Prisma.StringNullableWithAggregatesFilter<'User'> | string | null;
+    passwordResetExpiresAt?: Prisma.DateTimeNullableWithAggregatesFilter<'User'> | Date | string | null;
     privacyAcceptedAt?: Prisma.DateTimeNullableWithAggregatesFilter<'User'> | Date | string | null;
     privacyPolicyVersion?: Prisma.StringNullableWithAggregatesFilter<'User'> | string | null;
     failedLoginCount?: Prisma.IntWithAggregatesFilter<'User'> | number;
@@ -363,6 +387,8 @@ export type UserCreateInput = {
     emailVerifiedAt?: Date | string | null;
     emailVerificationTokenHash?: string | null;
     emailVerificationExpiresAt?: Date | string | null;
+    passwordResetTokenHash?: string | null;
+    passwordResetExpiresAt?: Date | string | null;
     privacyAcceptedAt?: Date | string | null;
     privacyPolicyVersion?: string | null;
     failedLoginCount?: number;
@@ -385,6 +411,8 @@ export type UserUncheckedCreateInput = {
     emailVerifiedAt?: Date | string | null;
     emailVerificationTokenHash?: string | null;
     emailVerificationExpiresAt?: Date | string | null;
+    passwordResetTokenHash?: string | null;
+    passwordResetExpiresAt?: Date | string | null;
     privacyAcceptedAt?: Date | string | null;
     privacyPolicyVersion?: string | null;
     failedLoginCount?: number;
@@ -407,6 +435,8 @@ export type UserUpdateInput = {
     emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     emailVerificationTokenHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     emailVerificationExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+    passwordResetTokenHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    passwordResetExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     privacyAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     privacyPolicyVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number;
@@ -429,6 +459,8 @@ export type UserUncheckedUpdateInput = {
     emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     emailVerificationTokenHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     emailVerificationExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+    passwordResetTokenHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    passwordResetExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     privacyAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     privacyPolicyVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number;
@@ -451,6 +483,8 @@ export type UserCreateManyInput = {
     emailVerifiedAt?: Date | string | null;
     emailVerificationTokenHash?: string | null;
     emailVerificationExpiresAt?: Date | string | null;
+    passwordResetTokenHash?: string | null;
+    passwordResetExpiresAt?: Date | string | null;
     privacyAcceptedAt?: Date | string | null;
     privacyPolicyVersion?: string | null;
     failedLoginCount?: number;
@@ -469,6 +503,8 @@ export type UserUpdateManyMutationInput = {
     emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     emailVerificationTokenHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     emailVerificationExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+    passwordResetTokenHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    passwordResetExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     privacyAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     privacyPolicyVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number;
@@ -487,6 +523,8 @@ export type UserUncheckedUpdateManyInput = {
     emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     emailVerificationTokenHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     emailVerificationExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+    passwordResetTokenHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    passwordResetExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     privacyAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     privacyPolicyVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number;
@@ -505,6 +543,8 @@ export type UserCountOrderByAggregateInput = {
     emailVerifiedAt?: Prisma.SortOrder;
     emailVerificationTokenHash?: Prisma.SortOrder;
     emailVerificationExpiresAt?: Prisma.SortOrder;
+    passwordResetTokenHash?: Prisma.SortOrder;
+    passwordResetExpiresAt?: Prisma.SortOrder;
     privacyAcceptedAt?: Prisma.SortOrder;
     privacyPolicyVersion?: Prisma.SortOrder;
     failedLoginCount?: Prisma.SortOrder;
@@ -526,6 +566,8 @@ export type UserMaxOrderByAggregateInput = {
     emailVerifiedAt?: Prisma.SortOrder;
     emailVerificationTokenHash?: Prisma.SortOrder;
     emailVerificationExpiresAt?: Prisma.SortOrder;
+    passwordResetTokenHash?: Prisma.SortOrder;
+    passwordResetExpiresAt?: Prisma.SortOrder;
     privacyAcceptedAt?: Prisma.SortOrder;
     privacyPolicyVersion?: Prisma.SortOrder;
     failedLoginCount?: Prisma.SortOrder;
@@ -544,6 +586,8 @@ export type UserMinOrderByAggregateInput = {
     emailVerifiedAt?: Prisma.SortOrder;
     emailVerificationTokenHash?: Prisma.SortOrder;
     emailVerificationExpiresAt?: Prisma.SortOrder;
+    passwordResetTokenHash?: Prisma.SortOrder;
+    passwordResetExpiresAt?: Prisma.SortOrder;
     privacyAcceptedAt?: Prisma.SortOrder;
     privacyPolicyVersion?: Prisma.SortOrder;
     failedLoginCount?: Prisma.SortOrder;
@@ -648,6 +692,8 @@ export type UserCreateWithoutReviewsInput = {
     emailVerifiedAt?: Date | string | null;
     emailVerificationTokenHash?: string | null;
     emailVerificationExpiresAt?: Date | string | null;
+    passwordResetTokenHash?: string | null;
+    passwordResetExpiresAt?: Date | string | null;
     privacyAcceptedAt?: Date | string | null;
     privacyPolicyVersion?: string | null;
     failedLoginCount?: number;
@@ -669,6 +715,8 @@ export type UserUncheckedCreateWithoutReviewsInput = {
     emailVerifiedAt?: Date | string | null;
     emailVerificationTokenHash?: string | null;
     emailVerificationExpiresAt?: Date | string | null;
+    passwordResetTokenHash?: string | null;
+    passwordResetExpiresAt?: Date | string | null;
     privacyAcceptedAt?: Date | string | null;
     privacyPolicyVersion?: string | null;
     failedLoginCount?: number;
@@ -703,6 +751,8 @@ export type UserUpdateWithoutReviewsInput = {
     emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     emailVerificationTokenHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     emailVerificationExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+    passwordResetTokenHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    passwordResetExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     privacyAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     privacyPolicyVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number;
@@ -724,6 +774,8 @@ export type UserUncheckedUpdateWithoutReviewsInput = {
     emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     emailVerificationTokenHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     emailVerificationExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+    passwordResetTokenHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    passwordResetExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     privacyAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     privacyPolicyVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number;
@@ -745,6 +797,8 @@ export type UserCreateWithoutRefreshTokensInput = {
     emailVerifiedAt?: Date | string | null;
     emailVerificationTokenHash?: string | null;
     emailVerificationExpiresAt?: Date | string | null;
+    passwordResetTokenHash?: string | null;
+    passwordResetExpiresAt?: Date | string | null;
     privacyAcceptedAt?: Date | string | null;
     privacyPolicyVersion?: string | null;
     failedLoginCount?: number;
@@ -766,6 +820,8 @@ export type UserUncheckedCreateWithoutRefreshTokensInput = {
     emailVerifiedAt?: Date | string | null;
     emailVerificationTokenHash?: string | null;
     emailVerificationExpiresAt?: Date | string | null;
+    passwordResetTokenHash?: string | null;
+    passwordResetExpiresAt?: Date | string | null;
     privacyAcceptedAt?: Date | string | null;
     privacyPolicyVersion?: string | null;
     failedLoginCount?: number;
@@ -800,6 +856,8 @@ export type UserUpdateWithoutRefreshTokensInput = {
     emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     emailVerificationTokenHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     emailVerificationExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+    passwordResetTokenHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    passwordResetExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     privacyAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     privacyPolicyVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number;
@@ -821,6 +879,8 @@ export type UserUncheckedUpdateWithoutRefreshTokensInput = {
     emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     emailVerificationTokenHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     emailVerificationExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+    passwordResetTokenHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    passwordResetExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     privacyAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     privacyPolicyVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number;
@@ -842,6 +902,8 @@ export type UserCreateWithoutAuditLogsInput = {
     emailVerifiedAt?: Date | string | null;
     emailVerificationTokenHash?: string | null;
     emailVerificationExpiresAt?: Date | string | null;
+    passwordResetTokenHash?: string | null;
+    passwordResetExpiresAt?: Date | string | null;
     privacyAcceptedAt?: Date | string | null;
     privacyPolicyVersion?: string | null;
     failedLoginCount?: number;
@@ -863,6 +925,8 @@ export type UserUncheckedCreateWithoutAuditLogsInput = {
     emailVerifiedAt?: Date | string | null;
     emailVerificationTokenHash?: string | null;
     emailVerificationExpiresAt?: Date | string | null;
+    passwordResetTokenHash?: string | null;
+    passwordResetExpiresAt?: Date | string | null;
     privacyAcceptedAt?: Date | string | null;
     privacyPolicyVersion?: string | null;
     failedLoginCount?: number;
@@ -897,6 +961,8 @@ export type UserUpdateWithoutAuditLogsInput = {
     emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     emailVerificationTokenHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     emailVerificationExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+    passwordResetTokenHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    passwordResetExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     privacyAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     privacyPolicyVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number;
@@ -918,6 +984,8 @@ export type UserUncheckedUpdateWithoutAuditLogsInput = {
     emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     emailVerificationTokenHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     emailVerificationExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+    passwordResetTokenHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    passwordResetExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     privacyAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     privacyPolicyVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number;
@@ -939,6 +1007,8 @@ export type UserCreateWithoutUsageRecordsInput = {
     emailVerifiedAt?: Date | string | null;
     emailVerificationTokenHash?: string | null;
     emailVerificationExpiresAt?: Date | string | null;
+    passwordResetTokenHash?: string | null;
+    passwordResetExpiresAt?: Date | string | null;
     privacyAcceptedAt?: Date | string | null;
     privacyPolicyVersion?: string | null;
     failedLoginCount?: number;
@@ -960,6 +1030,8 @@ export type UserUncheckedCreateWithoutUsageRecordsInput = {
     emailVerifiedAt?: Date | string | null;
     emailVerificationTokenHash?: string | null;
     emailVerificationExpiresAt?: Date | string | null;
+    passwordResetTokenHash?: string | null;
+    passwordResetExpiresAt?: Date | string | null;
     privacyAcceptedAt?: Date | string | null;
     privacyPolicyVersion?: string | null;
     failedLoginCount?: number;
@@ -994,6 +1066,8 @@ export type UserUpdateWithoutUsageRecordsInput = {
     emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     emailVerificationTokenHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     emailVerificationExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+    passwordResetTokenHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    passwordResetExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     privacyAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     privacyPolicyVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number;
@@ -1015,6 +1089,8 @@ export type UserUncheckedUpdateWithoutUsageRecordsInput = {
     emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     emailVerificationTokenHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     emailVerificationExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+    passwordResetTokenHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    passwordResetExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     privacyAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     privacyPolicyVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number;
@@ -1084,6 +1160,8 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
     emailVerifiedAt?: boolean;
     emailVerificationTokenHash?: boolean;
     emailVerificationExpiresAt?: boolean;
+    passwordResetTokenHash?: boolean;
+    passwordResetExpiresAt?: boolean;
     privacyAcceptedAt?: boolean;
     privacyPolicyVersion?: boolean;
     failedLoginCount?: boolean;
@@ -1107,6 +1185,8 @@ export type UserSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
     emailVerifiedAt?: boolean;
     emailVerificationTokenHash?: boolean;
     emailVerificationExpiresAt?: boolean;
+    passwordResetTokenHash?: boolean;
+    passwordResetExpiresAt?: boolean;
     privacyAcceptedAt?: boolean;
     privacyPolicyVersion?: boolean;
     failedLoginCount?: boolean;
@@ -1125,6 +1205,8 @@ export type UserSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
     emailVerifiedAt?: boolean;
     emailVerificationTokenHash?: boolean;
     emailVerificationExpiresAt?: boolean;
+    passwordResetTokenHash?: boolean;
+    passwordResetExpiresAt?: boolean;
     privacyAcceptedAt?: boolean;
     privacyPolicyVersion?: boolean;
     failedLoginCount?: boolean;
@@ -1143,6 +1225,8 @@ export type UserSelectScalar = {
     emailVerifiedAt?: boolean;
     emailVerificationTokenHash?: boolean;
     emailVerificationExpiresAt?: boolean;
+    passwordResetTokenHash?: boolean;
+    passwordResetExpiresAt?: boolean;
     privacyAcceptedAt?: boolean;
     privacyPolicyVersion?: boolean;
     failedLoginCount?: boolean;
@@ -1151,7 +1235,7 @@ export type UserSelectScalar = {
     createdAt?: boolean;
     updatedAt?: boolean;
 };
-export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<'id' | 'name' | 'email' | 'passwordHash' | 'role' | 'status' | 'emailVerifiedAt' | 'emailVerificationTokenHash' | 'emailVerificationExpiresAt' | 'privacyAcceptedAt' | 'privacyPolicyVersion' | 'failedLoginCount' | 'lockedUntil' | 'lastLoginAt' | 'createdAt' | 'updatedAt', ExtArgs['result']['user']>;
+export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<'id' | 'name' | 'email' | 'passwordHash' | 'role' | 'status' | 'emailVerifiedAt' | 'emailVerificationTokenHash' | 'emailVerificationExpiresAt' | 'passwordResetTokenHash' | 'passwordResetExpiresAt' | 'privacyAcceptedAt' | 'privacyPolicyVersion' | 'failedLoginCount' | 'lockedUntil' | 'lastLoginAt' | 'createdAt' | 'updatedAt', ExtArgs['result']['user']>;
 export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
     reviews?: boolean | Prisma.User$reviewsArgs<ExtArgs>;
     refreshTokens?: boolean | Prisma.User$refreshTokensArgs<ExtArgs>;
@@ -1179,6 +1263,8 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
         emailVerifiedAt: Date | null;
         emailVerificationTokenHash: string | null;
         emailVerificationExpiresAt: Date | null;
+        passwordResetTokenHash: string | null;
+        passwordResetExpiresAt: Date | null;
         privacyAcceptedAt: Date | null;
         privacyPolicyVersion: string | null;
         failedLoginCount: number;
@@ -1548,6 +1634,8 @@ export interface UserFieldRefs {
     readonly emailVerifiedAt: Prisma.FieldRef<'User', 'DateTime'>;
     readonly emailVerificationTokenHash: Prisma.FieldRef<'User', 'String'>;
     readonly emailVerificationExpiresAt: Prisma.FieldRef<'User', 'DateTime'>;
+    readonly passwordResetTokenHash: Prisma.FieldRef<'User', 'String'>;
+    readonly passwordResetExpiresAt: Prisma.FieldRef<'User', 'DateTime'>;
     readonly privacyAcceptedAt: Prisma.FieldRef<'User', 'DateTime'>;
     readonly privacyPolicyVersion: Prisma.FieldRef<'User', 'String'>;
     readonly failedLoginCount: Prisma.FieldRef<'User', 'Int'>;

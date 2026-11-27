@@ -3,6 +3,7 @@ import { validateRequest } from '../../middleware/validateRequest.js';
 import {
   forgotPasswordSchema,
   registerSchema,
+  resendVerificationSchema,
   resetPasswordSchema,
   verifyEmailSchema,
 } from './auth.validation.js';
@@ -17,7 +18,7 @@ import { login } from './auth.controller.js';
 import { loginSchema } from './auth.validation.js';
 import { refresh } from './auth.controller.js';
 import { refreshSchema } from './auth.validation.js';
-
+import { resendVerificationController } from './auth.controller.js';
 const authRouter = Router();
 
 // Registration endpoint
@@ -32,4 +33,9 @@ authRouter.post(
   forgotPasswordController,
 );
 authRouter.post('/reset-password', validateRequest(resetPasswordSchema), resetPasswordController);
+authRouter.post(
+  '/resend-verification',
+  validateRequest(resendVerificationSchema),
+  resendVerificationController,
+);
 export default authRouter;
