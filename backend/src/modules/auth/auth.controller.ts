@@ -5,6 +5,7 @@ import type { RegisterInput } from './auth.validation.js';
 import { logoutUser, registerUser, resendVerificationEmail } from './auth.service.js';
 import { refreshUserTokens } from './auth.service.js';
 import { verifyEmail } from './auth.service.js';
+import { requestPasswordReset, resetUserPassword } from './auth.service.js';
 
 export const register: RequestHandler = async (req, res, next) => {
   try {
@@ -73,6 +74,26 @@ export const verifyEmailController: RequestHandler = async (req, res, next) => {
 export const resendVerificationController: RequestHandler = async (req, res, next) => {
   try {
     const result = await resendVerificationEmail(req.body.email);
+
+    res.status(200).json(result);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const forgotPasswordController: RequestHandler = async (req, res, next) => {
+  try {
+    const result = await requestPasswordReset(req.body);
+
+    res.status(200).json(result);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const resetPasswordController: RequestHandler = async (req, res, next) => {
+  try {
+    const result = await resetUserPassword(req.body);
 
     res.status(200).json(result);
   } catch (error) {

@@ -155,3 +155,67 @@ export const updateVerificationToken = async (
     },
   });
 };
+
+export const updatePasswordResetToken = async (
+  userId: string,
+  tokenHash: string,
+  expiresAt: Date,
+) => {
+  return prisma.user.updateMany({
+    where: {
+      id: userId,
+      status: 'ACTIVE',
+    },
+    data: {
+      passwordResetTokenHash: tokenHash,
+      passwordResetExpiresAt: expiresAt,
+    },
+  });
+};
+
+export const findUserByPasswordResetToken = async (tokenHash: string) => {
+  return prisma.user.findFirst({
+    where: {
+      passwordResetTokenHash: tokenHash,
+      status: 'ACTIVE',
+    },
+  });
+};
+
+export const consumePasswordResetToken = async (
+  userId: string,
+  tokenHash: string,
+  passwordHash: string,
+) => {
+  return prisma.$transaction(async (tx) => {
+    const updated = await tx.user.updateMany({
+      where: {
+        id: userId,
+        status: 'ACTIVE',
+        passwordResetTokenHash: tokenHash,
+        passwordResetExpiresAt: {
+          gt: new Date(),
+        },
+      },
+      data: {
+        passwordHash,
+        passwordResetTokenHash: null,
+        passwordResetExpiresAt: null,
+      },
+    });
+
+    if (updated.count === 1) {
+      await tx.refreshToken.updateMany({
+        where: {
+          userId,
+          revokedAt: null,
+        },
+        data: {
+          revokedAt: new Date(),
+        },
+      });
+    }
+
+    return updated;
+  });
+};

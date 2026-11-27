@@ -2,7 +2,13 @@ import argon2 from 'argon2';
 import { Prisma } from '../../generated/prisma/client.js';
 import { findUserById } from './auth.repository.js';
 import { AppError } from '../../common/errors/app-error.js';
-import { createUser, findUserByEmail } from './auth.repository.js';
+import {
+  consumePasswordResetToken,
+  createUser,
+  findUserByEmail,
+  findUserByPasswordResetToken,
+  updatePasswordResetToken,
+} from './auth.repository.js';
 import { generateAccessToken, generateRefreshToken } from './auth.token.js';
 import { randomUUID } from 'node:crypto';
 import { hashRefreshToken } from './auth.crypto.js';
@@ -16,7 +22,7 @@ import {
   getVerificationTokenExpiry,
 } from './auth.verification-token.js';
 import { emailService } from '../../infrastructure/email/email.js';
-import { createVerificationEmail } from './auth.email.js';
+import { createPasswordResetEmail, createVerificationEmail } from './auth.email.js';
 
 import { updateVerificationToken } from './auth.repository.js';
 
@@ -29,6 +35,12 @@ import {
 import { findUserByVerificationToken, verifyUserEmail } from './auth.repository.js';
 
 import type { RefreshInput } from './auth.validation.js';
+import type { ForgotPasswordInput, ResetPasswordInput } from './auth.validation.js';
+import {
+  generatePasswordResetToken,
+  getPasswordResetTokenExpiry,
+  hashPasswordResetToken,
+} from './auth.password-reset-token.js';
 
 export const registerUser = async (input: RegisterInput) => {
   const normalizedEmail = input.email.trim().toLowerCase();
@@ -279,4 +291,55 @@ export const resendVerificationEmail = async (email: string) => {
   });
 
   return response;
+};
+
+export const requestPasswordReset = async (input: ForgotPasswordInput) => {
+  const normalizedEmail = input.email.trim().toLowerCase();
+  const response = {
+    message: 'If an eligible account exists, a password reset email will be sent.',
+  };
+  const user = await findUserByEmail(normalizedEmail);
+
+  if (!user || user.status !== 'ACTIVE') {
+    return response;
+  }
+
+  const resetToken = generatePasswordResetToken();
+  const tokenHash = hashPasswordResetToken(resetToken);
+  const expiresAt = getPasswordResetTokenExpiry();
+  const result = await updatePasswordResetToken(user.id, tokenHash, expiresAt);
+
+  if (result.count === 0) {
+    return response;
+  }
+
+  const resetUrl = new URL('/reset-password', env.FRONTEND_URL);
+  resetUrl.searchParams.set('token', resetToken);
+
+  await emailService.sendEmail({
+    to: user.email,
+    ...createPasswordResetEmail(resetUrl.toString()),
+  });
+
+  return response;
+};
+
+export const resetUserPassword = async (input: ResetPasswordInput) => {
+  const tokenHash = hashPasswordResetToken(input.token);
+  const user = await findUserByPasswordResetToken(tokenHash);
+
+  if (!user) {
+    throw new AppError('Invalid or expired password reset token', 400);
+  }
+
+  const passwordHash = await argon2.hash(input.password);
+  const result = await consumePasswordResetToken(user.id, tokenHash, passwordHash);
+
+  if (result.count === 0) {
+    throw new AppError('Invalid or expired password reset token', 400);
+  }
+
+  return {
+    message: 'Password has been reset successfully',
+  };
 };

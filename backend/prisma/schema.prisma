@@ -95,6 +95,8 @@ model User {
   emailVerifiedAt            DateTime?  @db.Timestamptz(6)
   emailVerificationTokenHash String?    @db.VarChar(255)
   emailVerificationExpiresAt DateTime?  @db.Timestamptz(6)
+  passwordResetTokenHash     String?    @db.VarChar(255)
+  passwordResetExpiresAt     DateTime?  @db.Timestamptz(6)
   privacyAcceptedAt          DateTime?  @db.Timestamptz(6)
   privacyPolicyVersion       String?    @db.VarChar(50)
   failedLoginCount           Int        @default(0)
