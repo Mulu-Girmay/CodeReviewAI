@@ -10,22 +10,28 @@ import {
 
 const {
   createReviewRecordMock,
+  deleteReviewForUserMock,
   findReviewForUserMock,
   findReviewLifecycleStateMock,
+  findReviewLifecycleStateForUserMock,
   listReviewsForUserMock,
   transitionReviewRecordMock,
 } = vi.hoisted(() => ({
   createReviewRecordMock: vi.fn(),
+  deleteReviewForUserMock: vi.fn(),
   findReviewForUserMock: vi.fn(),
   findReviewLifecycleStateMock: vi.fn(),
+  findReviewLifecycleStateForUserMock: vi.fn(),
   listReviewsForUserMock: vi.fn(),
   transitionReviewRecordMock: vi.fn(),
 }));
 
 vi.mock('../../src/modules/reviews/review.repository.js', () => ({
   createReviewRecord: createReviewRecordMock,
+  deleteReviewForUser: deleteReviewForUserMock,
   findReviewForUser: findReviewForUserMock,
   findReviewLifecycleState: findReviewLifecycleStateMock,
+  findReviewLifecycleStateForUser: findReviewLifecycleStateForUserMock,
   listReviewsForUser: listReviewsForUserMock,
   transitionReviewRecord: transitionReviewRecordMock,
 }));
@@ -33,8 +39,11 @@ vi.mock('../../src/modules/reviews/review.repository.js', () => ({
 import type { TransitionReviewStatusInput } from '../../src/modules/reviews/review.service.js';
 import {
   createReview,
+  cancelReview,
+  deleteReview,
   getReview,
   listReviews,
+  retryReview,
   transitionReviewStatus,
 } from '../../src/modules/reviews/review.service.js';
 
@@ -64,6 +73,10 @@ describe('createReview', () => {
     vi.clearAllMocks();
     createReviewRecordMock.mockResolvedValue(createdReview);
     findReviewLifecycleStateMock.mockResolvedValue({
+      status: ReviewStatus.PENDING,
+      attemptCount: 0,
+    });
+    findReviewLifecycleStateForUserMock.mockResolvedValue({
       status: ReviewStatus.PENDING,
       attemptCount: 0,
     });
@@ -115,6 +128,115 @@ describe('createReview', () => {
         transitionedAt: expect.any(Date),
       }),
     );
+  });
+
+  it.each([ReviewStatus.PENDING, ReviewStatus.PROCESSING])(
+    'cancels an owned review from %s through the shared transition service',
+    async (status) => {
+      findReviewLifecycleStateForUserMock.mockResolvedValue({
+        status,
+        attemptCount: 2,
+      });
+
+      await expect(cancelReview('developer-123', 'review-123')).resolves.toEqual({
+        reviewId: 'review-123',
+        status: ReviewStatus.CANCELLED,
+      });
+
+      expect(findReviewLifecycleStateForUserMock).toHaveBeenCalledWith(
+        'review-123',
+        'developer-123',
+      );
+      expect(findReviewLifecycleStateMock).not.toHaveBeenCalled();
+      expect(transitionReviewRecordMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          reviewId: 'review-123',
+          userId: 'developer-123',
+          expectedStatus: status,
+          expectedAttemptCount: 2,
+          newStatus: ReviewStatus.CANCELLED,
+          transitionedAt: expect.any(Date),
+        }),
+      );
+    },
+  );
+
+  it.each([ReviewStatus.COMPLETED, ReviewStatus.FAILED, ReviewStatus.CANCELLED])(
+    'rejects cancellation from terminal status %s',
+    async (status) => {
+      findReviewLifecycleStateForUserMock.mockResolvedValue({
+        status,
+        attemptCount: 1,
+      });
+
+      await expect(cancelReview('developer-123', 'review-123')).rejects.toMatchObject({
+        statusCode: 409,
+      });
+
+      expect(transitionReviewRecordMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it('returns not found when the cancellation target is not owned by the user', async () => {
+    findReviewLifecycleStateForUserMock.mockResolvedValue(null);
+
+    await expect(cancelReview('another-developer', 'review-123')).rejects.toMatchObject({
+      statusCode: 404,
+    });
+
+    expect(transitionReviewRecordMock).not.toHaveBeenCalled();
+  });
+
+  it('retries an owned failed review through the shared transition service', async () => {
+    findReviewLifecycleStateForUserMock.mockResolvedValue({
+      status: ReviewStatus.FAILED,
+      attemptCount: 3,
+    });
+
+    await expect(retryReview('developer-123', 'review-123')).resolves.toEqual({
+      reviewId: 'review-123',
+      status: ReviewStatus.PENDING,
+    });
+
+    expect(findReviewLifecycleStateForUserMock).toHaveBeenCalledWith('review-123', 'developer-123');
+    expect(transitionReviewRecordMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        reviewId: 'review-123',
+        userId: 'developer-123',
+        expectedStatus: ReviewStatus.FAILED,
+        expectedAttemptCount: 3,
+        newStatus: ReviewStatus.PENDING,
+        transitionedAt: expect.any(Date),
+      }),
+    );
+  });
+
+  it.each([
+    ReviewStatus.PENDING,
+    ReviewStatus.PROCESSING,
+    ReviewStatus.COMPLETED,
+    ReviewStatus.CANCELLED,
+  ])('rejects retry from %s', async (status) => {
+    findReviewLifecycleStateForUserMock.mockResolvedValue({
+      status,
+      attemptCount: 1,
+    });
+
+    await expect(retryReview('developer-123', 'review-123')).rejects.toMatchObject({
+      statusCode: 409,
+    });
+
+    expect(transitionReviewRecordMock).not.toHaveBeenCalled();
+  });
+
+  it('returns not found when the retry target is not owned by the user', async () => {
+    findReviewLifecycleStateForUserMock.mockResolvedValue(null);
+
+    await expect(retryReview('another-developer', 'review-123')).rejects.toMatchObject({
+      statusCode: 404,
+    });
+
+    expect(transitionReviewRecordMock).not.toHaveBeenCalled();
   });
 
   it.each([ReviewStatus.COMPLETED, ReviewStatus.CANCELLED])(
@@ -294,6 +416,24 @@ describe('createReview', () => {
     findReviewForUserMock.mockResolvedValue(null);
 
     await expect(getReview('developer-123', 'review-123')).rejects.toMatchObject({
+      statusCode: 404,
+    });
+  });
+
+  it('deletes only the authenticated owner review', async () => {
+    deleteReviewForUserMock.mockResolvedValue({ count: 1 });
+
+    await expect(deleteReview('developer-123', 'review-123')).resolves.toEqual({
+      reviewId: 'review-123',
+    });
+
+    expect(deleteReviewForUserMock).toHaveBeenCalledWith('review-123', 'developer-123');
+  });
+
+  it('returns not found when the owned review delete matched no row', async () => {
+    deleteReviewForUserMock.mockResolvedValue({ count: 0 });
+
+    await expect(deleteReview('developer-123', 'review-123')).rejects.toMatchObject({
       statusCode: 404,
     });
   });

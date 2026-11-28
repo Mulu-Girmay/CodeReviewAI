@@ -4,8 +4,10 @@ import { FailureReason, ReviewStatus } from '../../generated/prisma/enums.js';
 import type { AuthenticatedUser } from '../auth/auth.types.js';
 import {
   createReviewRecord,
+  deleteReviewForUser,
   findReviewForUser,
   findReviewLifecycleState,
+  findReviewLifecycleStateForUser,
   listReviewsForUser,
   transitionReviewRecord,
 } from './review.repository.js';
@@ -30,22 +32,29 @@ export const createReview = async (user: AuthenticatedUser, input: ReviewSubmiss
   });
 };
 
-export type TransitionReviewStatusInput =
-  | {
-      reviewId: string;
-      newStatus: typeof ReviewStatus.COMPLETED;
-      summary: string;
-    }
-  | {
-      reviewId: string;
-      newStatus: typeof ReviewStatus.FAILED;
-      failureReason: FailureReason;
-      failureMessage?: string;
-    }
-  | {
-      reviewId: string;
-      newStatus: Exclude<ReviewStatus, typeof ReviewStatus.COMPLETED | typeof ReviewStatus.FAILED>;
-    };
+type TransitionReviewStatusInputBase = {
+  reviewId: string;
+  userId?: string;
+};
+
+export type TransitionReviewStatusInput = TransitionReviewStatusInputBase &
+  (
+    | {
+        newStatus: typeof ReviewStatus.COMPLETED;
+        summary: string;
+      }
+    | {
+        newStatus: typeof ReviewStatus.FAILED;
+        failureReason: FailureReason;
+        failureMessage?: string;
+      }
+    | {
+        newStatus: Exclude<
+          ReviewStatus,
+          typeof ReviewStatus.COMPLETED | typeof ReviewStatus.FAILED
+        >;
+      }
+  );
 
 const ALLOWED_TRANSITIONS: Record<ReviewStatus, readonly ReviewStatus[]> = {
   [ReviewStatus.PENDING]: [ReviewStatus.PROCESSING, ReviewStatus.CANCELLED],
@@ -60,7 +69,10 @@ const ALLOWED_TRANSITIONS: Record<ReviewStatus, readonly ReviewStatus[]> = {
   [ReviewStatus.CANCELLED]: [],
 };
 
-export const transitionReviewStatus = async (input: TransitionReviewStatusInput) => {
+const applyReviewStatusTransition = async (
+  input: TransitionReviewStatusInput,
+  requiredCurrentStatus?: ReviewStatus,
+) => {
   if (
     input.newStatus === ReviewStatus.FAILED &&
     !Object.values(FailureReason).includes(input.failureReason)
@@ -72,10 +84,20 @@ export const transitionReviewStatus = async (input: TransitionReviewStatusInput)
     throw new AppError('A summary is required to complete a review', 400);
   }
 
-  const lifecycleState = await findReviewLifecycleState(input.reviewId);
+  const lifecycleState =
+    input.userId === undefined
+      ? await findReviewLifecycleState(input.reviewId)
+      : await findReviewLifecycleStateForUser(input.reviewId, input.userId);
 
   if (!lifecycleState) {
     throw new AppError('Review not found', 404);
+  }
+
+  if (requiredCurrentStatus !== undefined && lifecycleState.status !== requiredCurrentStatus) {
+    throw new AppError(
+      `Transition from ${lifecycleState.status} to ${input.newStatus} is not allowed`,
+      409,
+    );
   }
 
   if (!ALLOWED_TRANSITIONS[lifecycleState.status].includes(input.newStatus)) {
@@ -104,6 +126,36 @@ export const transitionReviewStatus = async (input: TransitionReviewStatusInput)
     reviewId: input.reviewId,
     status: input.newStatus,
   };
+};
+
+export const transitionReviewStatus = (input: TransitionReviewStatusInput) =>
+  applyReviewStatusTransition(input);
+
+export const cancelReview = (userId: string, reviewId: string) =>
+  applyReviewStatusTransition({
+    userId,
+    reviewId,
+    newStatus: ReviewStatus.CANCELLED,
+  });
+
+export const retryReview = (userId: string, reviewId: string) =>
+  applyReviewStatusTransition(
+    {
+      userId,
+      reviewId,
+      newStatus: ReviewStatus.PENDING,
+    },
+    ReviewStatus.FAILED,
+  );
+
+export const deleteReview = async (userId: string, reviewId: string) => {
+  const result = await deleteReviewForUser(reviewId, userId);
+
+  if (result.count !== 1) {
+    throw new AppError('Review not found', 404);
+  }
+
+  return { reviewId };
 };
 
 export const listReviews = async (userId: string, query: ReviewListQuery) => {

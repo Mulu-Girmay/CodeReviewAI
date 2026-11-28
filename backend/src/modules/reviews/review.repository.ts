@@ -19,6 +19,7 @@ export type ReviewLifecycleState = {
 
 type TransitionReviewRecordInputBase = {
   reviewId: string;
+  userId?: string;
   expectedStatus: ReviewStatus;
   expectedAttemptCount: number;
   transitionedAt: Date;
@@ -93,6 +94,19 @@ export const findReviewLifecycleState = async (reviewId: string) => {
   });
 };
 
+export const findReviewLifecycleStateForUser = async (reviewId: string, userId: string) => {
+  return prisma.review.findFirst({
+    where: {
+      id: reviewId,
+      userId,
+    },
+    select: {
+      status: true,
+      attemptCount: true,
+    },
+  });
+};
+
 export const transitionReviewRecord = async (
   input: TransitionReviewRecordInput,
 ): Promise<TransitionReviewRecordResult> => {
@@ -124,6 +138,7 @@ export const transitionReviewRecord = async (
     const updateResult = await tx.review.updateMany({
       where: {
         id: input.reviewId,
+        ...(input.userId !== undefined && { userId: input.userId }),
         status: input.expectedStatus,
         attemptCount: input.expectedAttemptCount,
       },
@@ -134,6 +149,9 @@ export const transitionReviewRecord = async (
           input.newStatus === ReviewStatus.FAILED ? (input.failureReason ?? null) : null,
         failureMessage:
           input.newStatus === ReviewStatus.FAILED ? (input.failureMessage ?? null) : null,
+        ...(input.newStatus === ReviewStatus.PENDING && {
+          startedAt: null,
+        }),
         ...(input.newStatus === ReviewStatus.COMPLETED && {
           summary: input.summary,
         }),
@@ -233,6 +251,15 @@ export const findReviewForUser = async (reviewId: string, userId: string) => {
           createdAt: true,
         },
       },
+    },
+  });
+};
+
+export const deleteReviewForUser = async (reviewId: string, userId: string) => {
+  return prisma.review.deleteMany({
+    where: {
+      id: reviewId,
+      userId,
     },
   });
 };

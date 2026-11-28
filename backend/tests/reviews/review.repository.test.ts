@@ -3,6 +3,7 @@ import { InputType, ProgrammingLanguage, ReviewStatus } from '../../src/generate
 
 const {
   prismaReviewCountMock,
+  prismaReviewDeleteManyMock,
   prismaReviewFindFirstMock,
   prismaReviewFindManyMock,
   prismaReviewFindUniqueMock,
@@ -17,6 +18,7 @@ const {
 
   return {
     prismaReviewCountMock: vi.fn(),
+    prismaReviewDeleteManyMock: vi.fn(),
     prismaReviewFindFirstMock: vi.fn(),
     prismaReviewFindManyMock: vi.fn(),
     prismaReviewFindUniqueMock: vi.fn(),
@@ -30,6 +32,7 @@ vi.mock('../../src/infrastructure/database/db.js', () => ({
     $transaction: prismaTransactionMock,
     review: {
       count: prismaReviewCountMock,
+      deleteMany: prismaReviewDeleteManyMock,
       findFirst: prismaReviewFindFirstMock,
       findMany: prismaReviewFindManyMock,
       findUnique: prismaReviewFindUniqueMock,
@@ -39,8 +42,10 @@ vi.mock('../../src/infrastructure/database/db.js', () => ({
 
 import {
   createReviewRecord,
+  deleteReviewForUser,
   findReviewForUser,
   findReviewLifecycleState,
+  findReviewLifecycleStateForUser,
   listReviewsForUser,
   transitionReviewRecord,
 } from '../../src/modules/reviews/review.repository.js';
@@ -120,6 +125,26 @@ describe('createReviewRecord', () => {
     expect(prismaReviewFindUniqueMock).toHaveBeenCalledWith({
       where: { id: 'review-123' },
       select: { status: true, attemptCount: true },
+    });
+  });
+
+  it('loads lifecycle state using both review ID and owner ID', async () => {
+    const state = { status: ReviewStatus.PROCESSING, attemptCount: 1 };
+    prismaReviewFindFirstMock.mockResolvedValue(state);
+
+    await expect(findReviewLifecycleStateForUser('review-123', 'developer-123')).resolves.toBe(
+      state,
+    );
+
+    expect(prismaReviewFindFirstMock).toHaveBeenCalledWith({
+      where: {
+        id: 'review-123',
+        userId: 'developer-123',
+      },
+      select: {
+        status: true,
+        attemptCount: true,
+      },
     });
   });
 
@@ -275,6 +300,44 @@ describe('createReviewRecord', () => {
     });
   });
 
+  it('includes the owner in a cancellation conditional update', async () => {
+    const transitionedAt = new Date('2026-11-28T12:00:00.000Z');
+
+    await expect(
+      transitionReviewRecord({
+        reviewId: 'review-123',
+        userId: 'developer-123',
+        expectedStatus: ReviewStatus.PROCESSING,
+        expectedAttemptCount: 2,
+        newStatus: ReviewStatus.CANCELLED,
+        transitionedAt,
+      }),
+    ).resolves.toBe('updated');
+
+    expect(transactionClientMock.review.updateMany).toHaveBeenCalledWith({
+      where: {
+        id: 'review-123',
+        userId: 'developer-123',
+        status: ReviewStatus.PROCESSING,
+        attemptCount: 2,
+      },
+      data: {
+        status: ReviewStatus.CANCELLED,
+        finishedAt: transitionedAt,
+        failureReason: null,
+        failureMessage: null,
+      },
+    });
+    expect(transactionClientMock.reviewStatusHistory.create).toHaveBeenCalledWith({
+      data: {
+        reviewId: 'review-123',
+        previousStatus: ReviewStatus.PROCESSING,
+        newStatus: ReviewStatus.CANCELLED,
+        reason: null,
+      },
+    });
+  });
+
   it('records a timeout requeue marker and checks prior history', async () => {
     const transitionedAt = new Date('2026-11-28T12:00:00.000Z');
 
@@ -303,6 +366,20 @@ describe('createReviewRecord', () => {
         previousStatus: ReviewStatus.PROCESSING,
         newStatus: ReviewStatus.PENDING,
         reason: 'TIMEOUT_RETRY',
+      },
+    });
+    expect(transactionClientMock.review.updateMany).toHaveBeenCalledWith({
+      where: {
+        id: 'review-123',
+        status: ReviewStatus.PROCESSING,
+        attemptCount: 1,
+      },
+      data: {
+        status: ReviewStatus.PENDING,
+        finishedAt: null,
+        failureReason: null,
+        failureMessage: null,
+        startedAt: null,
       },
     });
   });
@@ -339,6 +416,7 @@ describe('createReviewRecord', () => {
 
     await transitionReviewRecord({
       reviewId: 'review-123',
+      userId: 'developer-123',
       expectedStatus: ReviewStatus.FAILED,
       expectedAttemptCount: 1,
       newStatus: ReviewStatus.PENDING,
@@ -348,6 +426,7 @@ describe('createReviewRecord', () => {
     expect(transactionClientMock.review.updateMany).toHaveBeenCalledWith({
       where: {
         id: 'review-123',
+        userId: 'developer-123',
         status: ReviewStatus.FAILED,
         attemptCount: 1,
       },
@@ -356,6 +435,7 @@ describe('createReviewRecord', () => {
         finishedAt: null,
         failureReason: null,
         failureMessage: null,
+        startedAt: null,
       },
     });
     expect(transactionClientMock.reviewStatusHistory.create).toHaveBeenCalledWith({
@@ -416,5 +496,26 @@ describe('createReviewRecord', () => {
       }),
     ).rejects.toBe(databaseError);
     expect(prismaTransactionMock).toHaveBeenCalledOnce();
+  });
+});
+
+describe('deleteReviewForUser', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('deletes only the matching review owned by the authenticated user', async () => {
+    prismaReviewDeleteManyMock.mockResolvedValue({ count: 1 });
+
+    await expect(deleteReviewForUser('review-123', 'developer-123')).resolves.toEqual({
+      count: 1,
+    });
+
+    expect(prismaReviewDeleteManyMock).toHaveBeenCalledWith({
+      where: {
+        id: 'review-123',
+        userId: 'developer-123',
+      },
+    });
   });
 });

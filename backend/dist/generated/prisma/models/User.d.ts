@@ -14,9 +14,11 @@ export type AggregateUser = {
     _max: UserMaxAggregateOutputType | null;
 };
 export type UserAvgAggregateOutputType = {
+    authTokenVersion: number | null;
     failedLoginCount: number | null;
 };
 export type UserSumAggregateOutputType = {
+    authTokenVersion: number | null;
     failedLoginCount: number | null;
 };
 export type UserMinAggregateOutputType = {
@@ -33,6 +35,7 @@ export type UserMinAggregateOutputType = {
     passwordResetExpiresAt: Date | null;
     privacyAcceptedAt: Date | null;
     privacyPolicyVersion: string | null;
+    authTokenVersion: number | null;
     failedLoginCount: number | null;
     lockedUntil: Date | null;
     lastLoginAt: Date | null;
@@ -53,6 +56,7 @@ export type UserMaxAggregateOutputType = {
     passwordResetExpiresAt: Date | null;
     privacyAcceptedAt: Date | null;
     privacyPolicyVersion: string | null;
+    authTokenVersion: number | null;
     failedLoginCount: number | null;
     lockedUntil: Date | null;
     lastLoginAt: Date | null;
@@ -73,6 +77,7 @@ export type UserCountAggregateOutputType = {
     passwordResetExpiresAt: number;
     privacyAcceptedAt: number;
     privacyPolicyVersion: number;
+    authTokenVersion: number;
     failedLoginCount: number;
     lockedUntil: number;
     lastLoginAt: number;
@@ -81,9 +86,11 @@ export type UserCountAggregateOutputType = {
     _all: number;
 };
 export type UserAvgAggregateInputType = {
+    authTokenVersion?: true;
     failedLoginCount?: true;
 };
 export type UserSumAggregateInputType = {
+    authTokenVersion?: true;
     failedLoginCount?: true;
 };
 export type UserMinAggregateInputType = {
@@ -100,6 +107,7 @@ export type UserMinAggregateInputType = {
     passwordResetExpiresAt?: true;
     privacyAcceptedAt?: true;
     privacyPolicyVersion?: true;
+    authTokenVersion?: true;
     failedLoginCount?: true;
     lockedUntil?: true;
     lastLoginAt?: true;
@@ -120,6 +128,7 @@ export type UserMaxAggregateInputType = {
     passwordResetExpiresAt?: true;
     privacyAcceptedAt?: true;
     privacyPolicyVersion?: true;
+    authTokenVersion?: true;
     failedLoginCount?: true;
     lockedUntil?: true;
     lastLoginAt?: true;
@@ -140,6 +149,7 @@ export type UserCountAggregateInputType = {
     passwordResetExpiresAt?: true;
     privacyAcceptedAt?: true;
     privacyPolicyVersion?: true;
+    authTokenVersion?: true;
     failedLoginCount?: true;
     lockedUntil?: true;
     lastLoginAt?: true;
@@ -237,6 +247,7 @@ export type UserGroupByOutputType = {
     passwordResetExpiresAt: Date | null;
     privacyAcceptedAt: Date | null;
     privacyPolicyVersion: string | null;
+    authTokenVersion: number;
     failedLoginCount: number;
     lockedUntil: Date | null;
     lastLoginAt: Date | null;
@@ -268,6 +279,7 @@ export type UserWhereInput = {
     passwordResetExpiresAt?: Prisma.DateTimeNullableFilter<'User'> | Date | string | null;
     privacyAcceptedAt?: Prisma.DateTimeNullableFilter<'User'> | Date | string | null;
     privacyPolicyVersion?: Prisma.StringNullableFilter<'User'> | string | null;
+    authTokenVersion?: Prisma.IntFilter<'User'> | number;
     failedLoginCount?: Prisma.IntFilter<'User'> | number;
     lockedUntil?: Prisma.DateTimeNullableFilter<'User'> | Date | string | null;
     lastLoginAt?: Prisma.DateTimeNullableFilter<'User'> | Date | string | null;
@@ -292,6 +304,7 @@ export type UserOrderByWithRelationInput = {
     passwordResetExpiresAt?: Prisma.SortOrderInput | Prisma.SortOrder;
     privacyAcceptedAt?: Prisma.SortOrderInput | Prisma.SortOrder;
     privacyPolicyVersion?: Prisma.SortOrderInput | Prisma.SortOrder;
+    authTokenVersion?: Prisma.SortOrder;
     failedLoginCount?: Prisma.SortOrder;
     lockedUntil?: Prisma.SortOrderInput | Prisma.SortOrder;
     lastLoginAt?: Prisma.SortOrderInput | Prisma.SortOrder;
@@ -319,6 +332,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
     passwordResetExpiresAt?: Prisma.DateTimeNullableFilter<'User'> | Date | string | null;
     privacyAcceptedAt?: Prisma.DateTimeNullableFilter<'User'> | Date | string | null;
     privacyPolicyVersion?: Prisma.StringNullableFilter<'User'> | string | null;
+    authTokenVersion?: Prisma.IntFilter<'User'> | number;
     failedLoginCount?: Prisma.IntFilter<'User'> | number;
     lockedUntil?: Prisma.DateTimeNullableFilter<'User'> | Date | string | null;
     lastLoginAt?: Prisma.DateTimeNullableFilter<'User'> | Date | string | null;
@@ -343,6 +357,7 @@ export type UserOrderByWithAggregationInput = {
     passwordResetExpiresAt?: Prisma.SortOrderInput | Prisma.SortOrder;
     privacyAcceptedAt?: Prisma.SortOrderInput | Prisma.SortOrder;
     privacyPolicyVersion?: Prisma.SortOrderInput | Prisma.SortOrder;
+    authTokenVersion?: Prisma.SortOrder;
     failedLoginCount?: Prisma.SortOrder;
     lockedUntil?: Prisma.SortOrderInput | Prisma.SortOrder;
     lastLoginAt?: Prisma.SortOrderInput | Prisma.SortOrder;
@@ -371,6 +386,7 @@ export type UserScalarWhereWithAggregatesInput = {
     passwordResetExpiresAt?: Prisma.DateTimeNullableWithAggregatesFilter<'User'> | Date | string | null;
     privacyAcceptedAt?: Prisma.DateTimeNullableWithAggregatesFilter<'User'> | Date | string | null;
     privacyPolicyVersion?: Prisma.StringNullableWithAggregatesFilter<'User'> | string | null;
+    authTokenVersion?: Prisma.IntWithAggregatesFilter<'User'> | number;
     failedLoginCount?: Prisma.IntWithAggregatesFilter<'User'> | number;
     lockedUntil?: Prisma.DateTimeNullableWithAggregatesFilter<'User'> | Date | string | null;
     lastLoginAt?: Prisma.DateTimeNullableWithAggregatesFilter<'User'> | Date | string | null;
@@ -391,6 +407,7 @@ export type UserCreateInput = {
     passwordResetExpiresAt?: Date | string | null;
     privacyAcceptedAt?: Date | string | null;
     privacyPolicyVersion?: string | null;
+    authTokenVersion?: number;
     failedLoginCount?: number;
     lockedUntil?: Date | string | null;
     lastLoginAt?: Date | string | null;
@@ -415,6 +432,7 @@ export type UserUncheckedCreateInput = {
     passwordResetExpiresAt?: Date | string | null;
     privacyAcceptedAt?: Date | string | null;
     privacyPolicyVersion?: string | null;
+    authTokenVersion?: number;
     failedLoginCount?: number;
     lockedUntil?: Date | string | null;
     lastLoginAt?: Date | string | null;
@@ -439,6 +457,7 @@ export type UserUpdateInput = {
     passwordResetExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     privacyAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     privacyPolicyVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    authTokenVersion?: Prisma.IntFieldUpdateOperationsInput | number;
     failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number;
     lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
@@ -463,6 +482,7 @@ export type UserUncheckedUpdateInput = {
     passwordResetExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     privacyAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     privacyPolicyVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    authTokenVersion?: Prisma.IntFieldUpdateOperationsInput | number;
     failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number;
     lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
@@ -487,6 +507,7 @@ export type UserCreateManyInput = {
     passwordResetExpiresAt?: Date | string | null;
     privacyAcceptedAt?: Date | string | null;
     privacyPolicyVersion?: string | null;
+    authTokenVersion?: number;
     failedLoginCount?: number;
     lockedUntil?: Date | string | null;
     lastLoginAt?: Date | string | null;
@@ -507,6 +528,7 @@ export type UserUpdateManyMutationInput = {
     passwordResetExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     privacyAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     privacyPolicyVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    authTokenVersion?: Prisma.IntFieldUpdateOperationsInput | number;
     failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number;
     lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
@@ -527,6 +549,7 @@ export type UserUncheckedUpdateManyInput = {
     passwordResetExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     privacyAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     privacyPolicyVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    authTokenVersion?: Prisma.IntFieldUpdateOperationsInput | number;
     failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number;
     lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
@@ -547,6 +570,7 @@ export type UserCountOrderByAggregateInput = {
     passwordResetExpiresAt?: Prisma.SortOrder;
     privacyAcceptedAt?: Prisma.SortOrder;
     privacyPolicyVersion?: Prisma.SortOrder;
+    authTokenVersion?: Prisma.SortOrder;
     failedLoginCount?: Prisma.SortOrder;
     lockedUntil?: Prisma.SortOrder;
     lastLoginAt?: Prisma.SortOrder;
@@ -554,6 +578,7 @@ export type UserCountOrderByAggregateInput = {
     updatedAt?: Prisma.SortOrder;
 };
 export type UserAvgOrderByAggregateInput = {
+    authTokenVersion?: Prisma.SortOrder;
     failedLoginCount?: Prisma.SortOrder;
 };
 export type UserMaxOrderByAggregateInput = {
@@ -570,6 +595,7 @@ export type UserMaxOrderByAggregateInput = {
     passwordResetExpiresAt?: Prisma.SortOrder;
     privacyAcceptedAt?: Prisma.SortOrder;
     privacyPolicyVersion?: Prisma.SortOrder;
+    authTokenVersion?: Prisma.SortOrder;
     failedLoginCount?: Prisma.SortOrder;
     lockedUntil?: Prisma.SortOrder;
     lastLoginAt?: Prisma.SortOrder;
@@ -590,6 +616,7 @@ export type UserMinOrderByAggregateInput = {
     passwordResetExpiresAt?: Prisma.SortOrder;
     privacyAcceptedAt?: Prisma.SortOrder;
     privacyPolicyVersion?: Prisma.SortOrder;
+    authTokenVersion?: Prisma.SortOrder;
     failedLoginCount?: Prisma.SortOrder;
     lockedUntil?: Prisma.SortOrder;
     lastLoginAt?: Prisma.SortOrder;
@@ -597,6 +624,7 @@ export type UserMinOrderByAggregateInput = {
     updatedAt?: Prisma.SortOrder;
 };
 export type UserSumOrderByAggregateInput = {
+    authTokenVersion?: Prisma.SortOrder;
     failedLoginCount?: Prisma.SortOrder;
 };
 export type UserScalarRelationFilter = {
@@ -696,6 +724,7 @@ export type UserCreateWithoutReviewsInput = {
     passwordResetExpiresAt?: Date | string | null;
     privacyAcceptedAt?: Date | string | null;
     privacyPolicyVersion?: string | null;
+    authTokenVersion?: number;
     failedLoginCount?: number;
     lockedUntil?: Date | string | null;
     lastLoginAt?: Date | string | null;
@@ -719,6 +748,7 @@ export type UserUncheckedCreateWithoutReviewsInput = {
     passwordResetExpiresAt?: Date | string | null;
     privacyAcceptedAt?: Date | string | null;
     privacyPolicyVersion?: string | null;
+    authTokenVersion?: number;
     failedLoginCount?: number;
     lockedUntil?: Date | string | null;
     lastLoginAt?: Date | string | null;
@@ -755,6 +785,7 @@ export type UserUpdateWithoutReviewsInput = {
     passwordResetExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     privacyAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     privacyPolicyVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    authTokenVersion?: Prisma.IntFieldUpdateOperationsInput | number;
     failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number;
     lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
@@ -778,6 +809,7 @@ export type UserUncheckedUpdateWithoutReviewsInput = {
     passwordResetExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     privacyAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     privacyPolicyVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    authTokenVersion?: Prisma.IntFieldUpdateOperationsInput | number;
     failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number;
     lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
@@ -801,6 +833,7 @@ export type UserCreateWithoutRefreshTokensInput = {
     passwordResetExpiresAt?: Date | string | null;
     privacyAcceptedAt?: Date | string | null;
     privacyPolicyVersion?: string | null;
+    authTokenVersion?: number;
     failedLoginCount?: number;
     lockedUntil?: Date | string | null;
     lastLoginAt?: Date | string | null;
@@ -824,6 +857,7 @@ export type UserUncheckedCreateWithoutRefreshTokensInput = {
     passwordResetExpiresAt?: Date | string | null;
     privacyAcceptedAt?: Date | string | null;
     privacyPolicyVersion?: string | null;
+    authTokenVersion?: number;
     failedLoginCount?: number;
     lockedUntil?: Date | string | null;
     lastLoginAt?: Date | string | null;
@@ -860,6 +894,7 @@ export type UserUpdateWithoutRefreshTokensInput = {
     passwordResetExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     privacyAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     privacyPolicyVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    authTokenVersion?: Prisma.IntFieldUpdateOperationsInput | number;
     failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number;
     lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
@@ -883,6 +918,7 @@ export type UserUncheckedUpdateWithoutRefreshTokensInput = {
     passwordResetExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     privacyAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     privacyPolicyVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    authTokenVersion?: Prisma.IntFieldUpdateOperationsInput | number;
     failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number;
     lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
@@ -906,6 +942,7 @@ export type UserCreateWithoutAuditLogsInput = {
     passwordResetExpiresAt?: Date | string | null;
     privacyAcceptedAt?: Date | string | null;
     privacyPolicyVersion?: string | null;
+    authTokenVersion?: number;
     failedLoginCount?: number;
     lockedUntil?: Date | string | null;
     lastLoginAt?: Date | string | null;
@@ -929,6 +966,7 @@ export type UserUncheckedCreateWithoutAuditLogsInput = {
     passwordResetExpiresAt?: Date | string | null;
     privacyAcceptedAt?: Date | string | null;
     privacyPolicyVersion?: string | null;
+    authTokenVersion?: number;
     failedLoginCount?: number;
     lockedUntil?: Date | string | null;
     lastLoginAt?: Date | string | null;
@@ -965,6 +1003,7 @@ export type UserUpdateWithoutAuditLogsInput = {
     passwordResetExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     privacyAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     privacyPolicyVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    authTokenVersion?: Prisma.IntFieldUpdateOperationsInput | number;
     failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number;
     lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
@@ -988,6 +1027,7 @@ export type UserUncheckedUpdateWithoutAuditLogsInput = {
     passwordResetExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     privacyAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     privacyPolicyVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    authTokenVersion?: Prisma.IntFieldUpdateOperationsInput | number;
     failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number;
     lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
@@ -1011,6 +1051,7 @@ export type UserCreateWithoutUsageRecordsInput = {
     passwordResetExpiresAt?: Date | string | null;
     privacyAcceptedAt?: Date | string | null;
     privacyPolicyVersion?: string | null;
+    authTokenVersion?: number;
     failedLoginCount?: number;
     lockedUntil?: Date | string | null;
     lastLoginAt?: Date | string | null;
@@ -1034,6 +1075,7 @@ export type UserUncheckedCreateWithoutUsageRecordsInput = {
     passwordResetExpiresAt?: Date | string | null;
     privacyAcceptedAt?: Date | string | null;
     privacyPolicyVersion?: string | null;
+    authTokenVersion?: number;
     failedLoginCount?: number;
     lockedUntil?: Date | string | null;
     lastLoginAt?: Date | string | null;
@@ -1070,6 +1112,7 @@ export type UserUpdateWithoutUsageRecordsInput = {
     passwordResetExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     privacyAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     privacyPolicyVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    authTokenVersion?: Prisma.IntFieldUpdateOperationsInput | number;
     failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number;
     lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
@@ -1093,6 +1136,7 @@ export type UserUncheckedUpdateWithoutUsageRecordsInput = {
     passwordResetExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     privacyAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     privacyPolicyVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    authTokenVersion?: Prisma.IntFieldUpdateOperationsInput | number;
     failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number;
     lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
     lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
@@ -1164,6 +1208,7 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
     passwordResetExpiresAt?: boolean;
     privacyAcceptedAt?: boolean;
     privacyPolicyVersion?: boolean;
+    authTokenVersion?: boolean;
     failedLoginCount?: boolean;
     lockedUntil?: boolean;
     lastLoginAt?: boolean;
@@ -1189,6 +1234,7 @@ export type UserSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
     passwordResetExpiresAt?: boolean;
     privacyAcceptedAt?: boolean;
     privacyPolicyVersion?: boolean;
+    authTokenVersion?: boolean;
     failedLoginCount?: boolean;
     lockedUntil?: boolean;
     lastLoginAt?: boolean;
@@ -1209,6 +1255,7 @@ export type UserSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
     passwordResetExpiresAt?: boolean;
     privacyAcceptedAt?: boolean;
     privacyPolicyVersion?: boolean;
+    authTokenVersion?: boolean;
     failedLoginCount?: boolean;
     lockedUntil?: boolean;
     lastLoginAt?: boolean;
@@ -1229,13 +1276,14 @@ export type UserSelectScalar = {
     passwordResetExpiresAt?: boolean;
     privacyAcceptedAt?: boolean;
     privacyPolicyVersion?: boolean;
+    authTokenVersion?: boolean;
     failedLoginCount?: boolean;
     lockedUntil?: boolean;
     lastLoginAt?: boolean;
     createdAt?: boolean;
     updatedAt?: boolean;
 };
-export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<'id' | 'name' | 'email' | 'passwordHash' | 'role' | 'status' | 'emailVerifiedAt' | 'emailVerificationTokenHash' | 'emailVerificationExpiresAt' | 'passwordResetTokenHash' | 'passwordResetExpiresAt' | 'privacyAcceptedAt' | 'privacyPolicyVersion' | 'failedLoginCount' | 'lockedUntil' | 'lastLoginAt' | 'createdAt' | 'updatedAt', ExtArgs['result']['user']>;
+export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<'id' | 'name' | 'email' | 'passwordHash' | 'role' | 'status' | 'emailVerifiedAt' | 'emailVerificationTokenHash' | 'emailVerificationExpiresAt' | 'passwordResetTokenHash' | 'passwordResetExpiresAt' | 'privacyAcceptedAt' | 'privacyPolicyVersion' | 'authTokenVersion' | 'failedLoginCount' | 'lockedUntil' | 'lastLoginAt' | 'createdAt' | 'updatedAt', ExtArgs['result']['user']>;
 export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
     reviews?: boolean | Prisma.User$reviewsArgs<ExtArgs>;
     refreshTokens?: boolean | Prisma.User$refreshTokensArgs<ExtArgs>;
@@ -1267,6 +1315,7 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
         passwordResetExpiresAt: Date | null;
         privacyAcceptedAt: Date | null;
         privacyPolicyVersion: string | null;
+        authTokenVersion: number;
         failedLoginCount: number;
         lockedUntil: Date | null;
         lastLoginAt: Date | null;
@@ -1638,6 +1687,7 @@ export interface UserFieldRefs {
     readonly passwordResetExpiresAt: Prisma.FieldRef<'User', 'DateTime'>;
     readonly privacyAcceptedAt: Prisma.FieldRef<'User', 'DateTime'>;
     readonly privacyPolicyVersion: Prisma.FieldRef<'User', 'String'>;
+    readonly authTokenVersion: Prisma.FieldRef<'User', 'Int'>;
     readonly failedLoginCount: Prisma.FieldRef<'User', 'Int'>;
     readonly lockedUntil: Prisma.FieldRef<'User', 'DateTime'>;
     readonly lastLoginAt: Prisma.FieldRef<'User', 'DateTime'>;

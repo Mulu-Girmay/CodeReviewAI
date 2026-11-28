@@ -13,13 +13,14 @@ const exceptionHandler = (error, req, res, next) => {
     }
     const statusCode = error instanceof app_error_js_1.AppError ? error.statusCode : 500;
     const message = error instanceof app_error_js_1.AppError ? error.message : 'Internal server error';
+    const isExpectedError = error instanceof app_error_js_1.AppError;
     winston_js_1.default.error('Request failed', {
         method: req.method,
-        path: req.originalUrl,
+        path: req.path,
         statusCode,
         errorName: error instanceof Error ? error.name : 'UnknownError',
-        errorMessage: error instanceof Error ? error.message : String(error),
-        stack: error instanceof Error ? error.stack : undefined,
+        errorMessage: isExpectedError ? error.message : 'Unhandled request error',
+        ...(isExpectedError && { stack: error.stack }),
     });
     res.status(statusCode).json({
         success: false,

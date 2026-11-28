@@ -58,6 +58,7 @@ export declare const UserScalarFieldEnum: {
     readonly passwordResetExpiresAt: "passwordResetExpiresAt";
     readonly privacyAcceptedAt: "privacyAcceptedAt";
     readonly privacyPolicyVersion: "privacyPolicyVersion";
+    readonly authTokenVersion: "authTokenVersion";
     readonly failedLoginCount: "failedLoginCount";
     readonly lockedUntil: "lockedUntil";
     readonly lastLoginAt: "lastLoginAt";

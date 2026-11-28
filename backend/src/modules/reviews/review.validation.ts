@@ -98,3 +98,6 @@ export const reviewIdParamsSchema = z.strictObject({
 });
 
 export type ReviewIdParams = z.infer<typeof reviewIdParamsSchema>;
+
+export const reviewActionQuerySchema = z.strictObject({});
+export const reviewActionBodySchema = z.strictObject({}).optional();

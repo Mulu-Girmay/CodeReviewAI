@@ -10,7 +10,9 @@ const createExpressApp = () => {
     const app = (0, express_1.default)();
     // Log incoming HTTP requests.
     app.use(requestLogger_js_1.requestLogger);
-    // Parse incoming request bodies.
+    // Allow JSON encoding overhead beyond the review source-code limit.
+    app.use('/api/reviews', express_1.default.json({ limit: '2mb' }));
+    // Keep the default body limit for other routes.
     app.use(express_1.default.json());
     app.use(express_1.default.urlencoded({ extended: true }));
     return app;

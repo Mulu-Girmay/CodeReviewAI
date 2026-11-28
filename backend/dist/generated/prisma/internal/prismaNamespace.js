@@ -136,6 +136,7 @@ exports.UserScalarFieldEnum = {
     passwordResetExpiresAt: 'passwordResetExpiresAt',
     privacyAcceptedAt: 'privacyAcceptedAt',
     privacyPolicyVersion: 'privacyPolicyVersion',
+    authTokenVersion: 'authTokenVersion',
     failedLoginCount: 'failedLoginCount',
     lockedUntil: 'lockedUntil',
     lastLoginAt: 'lastLoginAt',

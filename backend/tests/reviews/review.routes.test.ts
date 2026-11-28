@@ -5,26 +5,40 @@ import { createExpressApp } from '../../src/config/express.js';
 import { exceptionHandler } from '../../src/middleware/exceptionHandler.js';
 import { InputType, ProgrammingLanguage } from '../../src/generated/prisma/enums.js';
 
-const { authenticateMock, createReviewMock, getReviewMock, listReviewsMock, authenticatedUser } =
-  vi.hoisted(() => ({
-    authenticateMock: vi.fn(),
-    createReviewMock: vi.fn(),
-    getReviewMock: vi.fn(),
-    listReviewsMock: vi.fn(),
-    authenticatedUser: {
-      id: 'authenticated-developer',
-      role: 'DEVELOPER',
-    },
-  }));
+const {
+  authenticateMock,
+  cancelReviewMock,
+  createReviewMock,
+  deleteReviewMock,
+  getReviewMock,
+  listReviewsMock,
+  retryReviewMock,
+  authenticatedUser,
+} = vi.hoisted(() => ({
+  authenticateMock: vi.fn(),
+  cancelReviewMock: vi.fn(),
+  createReviewMock: vi.fn(),
+  deleteReviewMock: vi.fn(),
+  getReviewMock: vi.fn(),
+  listReviewsMock: vi.fn(),
+  retryReviewMock: vi.fn(),
+  authenticatedUser: {
+    id: 'authenticated-developer',
+    role: 'DEVELOPER',
+  },
+}));
 
 vi.mock('../../src/middleware/authenticate.js', () => ({
   authenticate: authenticateMock,
 }));
 
 vi.mock('../../src/modules/reviews/review.service.js', () => ({
+  cancelReview: cancelReviewMock,
   createReview: createReviewMock,
+  deleteReview: deleteReviewMock,
   getReview: getReviewMock,
   listReviews: listReviewsMock,
+  retryReview: retryReviewMock,
 }));
 
 import reviewRouter from '../../src/modules/reviews/review.routes.js';
@@ -43,9 +57,20 @@ describe('POST /api/reviews', () => {
       next();
     });
     createReviewMock.mockResolvedValue({ id: 'review-123', status: 'PENDING' });
+    cancelReviewMock.mockResolvedValue({
+      reviewId: '2f5c27cf-9502-4c33-9ef8-fd5e66eb7b83',
+      status: 'CANCELLED',
+    });
+    deleteReviewMock.mockResolvedValue({
+      reviewId: '2f5c27cf-9502-4c33-9ef8-fd5e66eb7b83',
+    });
     listReviewsMock.mockResolvedValue({
       reviews: [],
       pagination: { page: 1, limit: 10, total: 0, totalPages: 0 },
+    });
+    retryReviewMock.mockResolvedValue({
+      reviewId: '2f5c27cf-9502-4c33-9ef8-fd5e66eb7b83',
+      status: 'PENDING',
     });
     getReviewMock.mockResolvedValue({
       id: '2f5c27cf-9502-4c33-9ef8-fd5e66eb7b83',
@@ -178,5 +203,134 @@ describe('POST /api/reviews', () => {
 
     expect(response.status).toBe(400);
     expect(getReviewMock).not.toHaveBeenCalled();
+  });
+
+  it('cancels using the authenticated user and returns only safe status data', async () => {
+    const reviewId = '2f5c27cf-9502-4c33-9ef8-fd5e66eb7b83';
+
+    const response = await request(app).post(`/api/reviews/${reviewId}/cancel`).send({});
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({
+      message: 'Review cancelled successfully',
+      data: {
+        reviewId,
+        status: 'CANCELLED',
+      },
+    });
+    expect(cancelReviewMock).toHaveBeenCalledWith('authenticated-developer', reviewId);
+  });
+
+  it('rejects unexpected cancellation body and query properties', async () => {
+    const reviewId = '2f5c27cf-9502-4c33-9ef8-fd5e66eb7b83';
+
+    const bodyResponse = await request(app)
+      .post(`/api/reviews/${reviewId}/cancel`)
+      .send({ userId: 'attacker-chosen-user' });
+    const queryResponse = await request(app)
+      .post(`/api/reviews/${reviewId}/cancel?userId=attacker-chosen-user`)
+      .send({});
+
+    expect(bodyResponse.status).toBe(400);
+    expect(queryResponse.status).toBe(400);
+    expect(cancelReviewMock).not.toHaveBeenCalled();
+  });
+
+  it('rejects an invalid cancellation review ID', async () => {
+    const response = await request(app).post('/api/reviews/not-a-uuid/cancel').send({});
+
+    expect(response.status).toBe(400);
+    expect(cancelReviewMock).not.toHaveBeenCalled();
+  });
+
+  it('rejects administrator cancellation requests', async () => {
+    authenticatedUser.role = 'ADMINISTRATOR';
+
+    const response = await request(app)
+      .post('/api/reviews/2f5c27cf-9502-4c33-9ef8-fd5e66eb7b83/cancel')
+      .send({});
+
+    expect(response.status).toBe(403);
+    expect(cancelReviewMock).not.toHaveBeenCalled();
+  });
+
+  it('prepares an owner retry using the authenticated user and returns safe status data', async () => {
+    const reviewId = '2f5c27cf-9502-4c33-9ef8-fd5e66eb7b83';
+
+    const response = await request(app).post(`/api/reviews/${reviewId}/retry`).send({});
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({
+      message: 'Review retry prepared successfully',
+      data: {
+        reviewId,
+        status: 'PENDING',
+      },
+    });
+    expect(retryReviewMock).toHaveBeenCalledWith('authenticated-developer', reviewId);
+  });
+
+  it('rejects unexpected retry body and query properties', async () => {
+    const reviewId = '2f5c27cf-9502-4c33-9ef8-fd5e66eb7b83';
+
+    const bodyResponse = await request(app)
+      .post(`/api/reviews/${reviewId}/retry`)
+      .send({ userId: 'attacker-chosen-user' });
+    const queryResponse = await request(app)
+      .post(`/api/reviews/${reviewId}/retry?userId=attacker-chosen-user`)
+      .send({});
+
+    expect(bodyResponse.status).toBe(400);
+    expect(queryResponse.status).toBe(400);
+    expect(retryReviewMock).not.toHaveBeenCalled();
+  });
+
+  it('rejects administrators from retry routes', async () => {
+    authenticatedUser.role = 'ADMINISTRATOR';
+
+    const response = await request(app)
+      .post('/api/reviews/2f5c27cf-9502-4c33-9ef8-fd5e66eb7b83/retry')
+      .send({});
+
+    expect(response.status).toBe(403);
+    expect(retryReviewMock).not.toHaveBeenCalled();
+  });
+
+  it('deletes using the authenticated owner and returns no review contents', async () => {
+    const reviewId = '2f5c27cf-9502-4c33-9ef8-fd5e66eb7b83';
+
+    const response = await request(app).delete(`/api/reviews/${reviewId}`).send({});
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({
+      message: 'Review deleted successfully',
+      data: { reviewId },
+    });
+    expect(response.body).not.toHaveProperty('sourceCode');
+    expect(deleteReviewMock).toHaveBeenCalledWith('authenticated-developer', reviewId);
+  });
+
+  it('rejects unexpected deletion body and query properties', async () => {
+    const reviewId = '2f5c27cf-9502-4c33-9ef8-fd5e66eb7b83';
+
+    const bodyResponse = await request(app)
+      .delete(`/api/reviews/${reviewId}`)
+      .send({ userId: 'attacker-chosen-user' });
+    const queryResponse = await request(app)
+      .delete(`/api/reviews/${reviewId}?userId=attacker-chosen-user`)
+      .send({});
+
+    expect(bodyResponse.status).toBe(400);
+    expect(queryResponse.status).toBe(400);
+    expect(deleteReviewMock).not.toHaveBeenCalled();
+  });
+
+  it('rejects administrator deletion requests', async () => {
+    authenticatedUser.role = 'ADMINISTRATOR';
+
+    const response = await request(app).delete('/api/reviews/2f5c27cf-9502-4c33-9ef8-fd5e66eb7b83');
+
+    expect(response.status).toBe(403);
+    expect(deleteReviewMock).not.toHaveBeenCalled();
   });
 });
