@@ -1,4 +1,5 @@
 import argon2 from 'argon2';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { Prisma } from '../../generated/prisma/client.js';
 import { findUserById } from './auth.repository.js';
 import { AppError } from '../../common/errors/app-error.js';
@@ -10,7 +11,6 @@ import {
   updatePasswordResetToken,
 } from './auth.repository.js';
 import { generateAccessToken, generateRefreshToken } from './auth.token.js';
-import { randomUUID } from 'node:crypto';
 import { hashRefreshToken } from './auth.crypto.js';
 import { createRefreshToken } from './auth.repository.js';
 import { verifyRefreshToken } from './auth.token.js';
@@ -27,6 +27,7 @@ import { createPasswordResetEmail, createVerificationEmail } from './auth.email.
 import { updateVerificationToken } from './auth.repository.js';
 
 import { env } from '../../config/environment.js';
+import logger from '../../infrastructure/logger/winston.js';
 import {
   findRefreshTokenByHash,
   rotateRefreshToken,
@@ -41,6 +42,13 @@ import {
   getPasswordResetTokenExpiry,
   hashPasswordResetToken,
 } from './auth.password-reset-token.js';
+
+let dummyPasswordHashPromise: Promise<string> | undefined;
+
+const getDummyPasswordHash = (): Promise<string> => {
+  dummyPasswordHashPromise ??= argon2.hash(randomBytes(32).toString('hex'));
+  return dummyPasswordHashPromise;
+};
 
 export const registerUser = async (input: RegisterInput) => {
   const normalizedEmail = input.email.trim().toLowerCase();
@@ -107,22 +115,15 @@ export const loginUser = async (input: LoginInput) => {
 
   const user = await findUserByEmail(normalizedEmail);
 
-  if (!user) {
+  const passwordHash = user?.passwordHash ?? (await getDummyPasswordHash());
+  const isPasswordValid = await argon2.verify(passwordHash, input.password);
+
+  if (!user || user.status !== 'ACTIVE' || !isPasswordValid) {
     throw new AppError('Invalid email or password', 401);
   }
 
-  if (user.status !== 'ACTIVE') {
-    throw new AppError('Your account is not active', 403);
-  }
-
-  const isPasswordValid = await argon2.verify(user.passwordHash, input.password);
-
-  if (!isPasswordValid) {
-    throw new AppError('Invalid email or password', 401);
-  }
-
-  const accessToken = generateAccessToken(user.id, user.role);
-  const refreshToken = generateRefreshToken(user.id);
+  const accessToken = generateAccessToken(user.id, user.role, user.authTokenVersion);
+  const refreshToken = generateRefreshToken(user.id, user.authTokenVersion);
 
   const refreshTokenPayload = verifyRefreshToken(refreshToken);
 
@@ -188,7 +189,12 @@ export const refreshUserTokens = async (input: RefreshInput) => {
 
     throw new AppError('Account is not active', 401);
   }
-  const newRefreshToken = generateRefreshToken(storedToken.userId);
+  if (user.authTokenVersion !== payload.authTokenVersion) {
+    await revokeRefreshTokenFamily(storedToken.familyId);
+
+    throw new AppError('Invalid or expired refresh token', 401);
+  }
+  const newRefreshToken = generateRefreshToken(storedToken.userId, user.authTokenVersion);
   const newPayload = verifyRefreshToken(newRefreshToken);
 
   const newTokenHash = hashRefreshToken(newRefreshToken);
@@ -207,7 +213,7 @@ export const refreshUserTokens = async (input: RefreshInput) => {
     throw new AppError('Refresh token reuse detected. Please log in again.', 401);
   }
 
-  const accessToken = generateAccessToken(storedToken.userId, user.role);
+  const accessToken = generateAccessToken(storedToken.userId, user.role, user.authTokenVersion);
 
   return {
     accessToken,
@@ -298,28 +304,30 @@ export const requestPasswordReset = async (input: ForgotPasswordInput) => {
   const response = {
     message: 'If an eligible account exists, a password reset email will be sent.',
   };
-  const user = await findUserByEmail(normalizedEmail);
-
-  if (!user || user.status !== 'ACTIVE') {
-    return response;
-  }
-
   const resetToken = generatePasswordResetToken();
   const tokenHash = hashPasswordResetToken(resetToken);
   const expiresAt = getPasswordResetTokenExpiry();
-  const result = await updatePasswordResetToken(user.id, tokenHash, expiresAt);
+  const user = await findUserByEmail(normalizedEmail);
+  const result = await updatePasswordResetToken(user?.id ?? randomUUID(), tokenHash, expiresAt);
 
-  if (result.count === 0) {
+  if (!user || user.status !== 'ACTIVE' || result.count === 0) {
     return response;
   }
 
   const resetUrl = new URL('/reset-password', env.FRONTEND_URL);
   resetUrl.searchParams.set('token', resetToken);
 
-  await emailService.sendEmail({
-    to: user.email,
-    ...createPasswordResetEmail(resetUrl.toString()),
-  });
+  void emailService
+    .sendEmail({
+      to: user.email,
+      ...createPasswordResetEmail(resetUrl.toString()),
+    })
+    .catch((error: unknown) => {
+      logger.error('Failed to send password reset email', {
+        userId: user.id,
+        error: error instanceof Error ? error.message : 'Unknown email error',
+      });
+    });
 
   return response;
 };

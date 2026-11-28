@@ -102,7 +102,7 @@ describe('POST /api/auth/login (Integration)', () => {
       password: testPassword,
     });
 
-    expect(response.status).toBe(403);
+    expect(response.status).toBe(401);
 
     const user = await prisma.user.findFirst({
       where: { email: testEmail },
@@ -125,7 +125,7 @@ describe('POST /api/auth/login (Integration)', () => {
       password: testPassword,
     });
 
-    expect(response.status).toBe(403);
+    expect(response.status).toBe(401);
 
     const user = await prisma.user.findFirst({
       where: { email: testEmail },

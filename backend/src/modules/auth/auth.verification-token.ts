@@ -12,8 +12,5 @@ export const hashVerificationToken = (token: string): string => {
 };
 
 export const getVerificationTokenExpiry = (): Date => {
-  // Your implementation here
-  const expirDate = new Date();
-  expirDate.setTime(expirDate.getTime() + 15 * 60 * 60 * 1000);
-  return expirDate;
+  return new Date(Date.now() + 15 * 60 * 1000);
 };

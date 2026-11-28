@@ -142,6 +142,7 @@ describe('loginUser', async () => {
       }),
     ).rejects.toMatchObject({
       statusCode: 401,
+      message: 'Invalid email or password',
     });
   });
 
@@ -155,6 +156,7 @@ describe('loginUser', async () => {
       }),
     ).rejects.toMatchObject({
       statusCode: 401,
+      message: 'Invalid email or password',
     });
   });
 
@@ -170,7 +172,8 @@ describe('loginUser', async () => {
         password: 'StrongPassword123',
       }),
     ).rejects.toMatchObject({
-      statusCode: 403,
+      statusCode: 401,
+      message: 'Invalid email or password',
     });
   });
 
@@ -186,7 +189,8 @@ describe('loginUser', async () => {
         password: 'StrongPassword123',
       }),
     ).rejects.toMatchObject({
-      statusCode: 403,
+      statusCode: 401,
+      message: 'Invalid email or password',
     });
   });
 });

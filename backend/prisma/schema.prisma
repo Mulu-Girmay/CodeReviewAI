@@ -99,6 +99,7 @@ model User {
   passwordResetExpiresAt     DateTime?  @db.Timestamptz(6)
   privacyAcceptedAt          DateTime?  @db.Timestamptz(6)
   privacyPolicyVersion       String?    @db.VarChar(50)
+  authTokenVersion           Int        @default(0)
   failedLoginCount           Int        @default(0)
   lockedUntil                DateTime?  @db.Timestamptz(6)
   lastLoginAt                DateTime?  @db.Timestamptz(6)

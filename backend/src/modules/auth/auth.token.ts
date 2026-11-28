@@ -9,22 +9,27 @@ interface AuthTokenPayload extends JwtPayload {
   sub: string;
   type: TokenType;
   role?: UserRole;
+  authTokenVersion: number;
 }
 
 const ACCESS_TOKEN_EXPIRES_IN = env.JWT_ACCESS_EXPIRES_IN as SignOptions['expiresIn'];
 
 const REFRESH_TOKEN_EXPIRES_IN = env.JWT_REFRESH_EXPIRES_IN as SignOptions['expiresIn'];
 
-export const generateAccessToken = (userId: string, role: UserRole): string => {
-  return jwt.sign({ type: 'access', role }, env.JWT_ACCESS_SECRET, {
+export const generateAccessToken = (
+  userId: string,
+  role: UserRole,
+  authTokenVersion = 0,
+): string => {
+  return jwt.sign({ type: 'access', role, authTokenVersion }, env.JWT_ACCESS_SECRET, {
     subject: userId,
     expiresIn: ACCESS_TOKEN_EXPIRES_IN,
     algorithm: 'HS256',
   });
 };
 
-export const generateRefreshToken = (userId: string): string => {
-  return jwt.sign({ type: 'refresh' }, env.JWT_REFRESH_SECRET, {
+export const generateRefreshToken = (userId: string, authTokenVersion = 0): string => {
+  return jwt.sign({ type: 'refresh', authTokenVersion }, env.JWT_REFRESH_SECRET, {
     subject: userId,
     jwtid: randomUUID(),
     expiresIn: REFRESH_TOKEN_EXPIRES_IN,
@@ -54,13 +59,26 @@ const verifyToken = (token: string, secret: string, expectedType: TokenType): Au
     throw new Error('Invalid access token role');
   }
 
+  if (
+    typeof decoded.authTokenVersion !== 'number' ||
+    !Number.isInteger(decoded.authTokenVersion) ||
+    decoded.authTokenVersion < 0
+  ) {
+    throw new Error('Invalid token version');
+  }
+
   return decoded as AuthTokenPayload;
 };
-export const verifyAccessToken = (token: string): AuthTokenPayload & { role: UserRole } => {
+export const verifyAccessToken = (
+  token: string,
+): AuthTokenPayload & { role: UserRole; authTokenVersion: number } => {
   return verifyToken(token, env.JWT_ACCESS_SECRET, 'access') as AuthTokenPayload & {
     role: UserRole;
+    authTokenVersion: number;
   };
 };
-export const verifyRefreshToken = (token: string): AuthTokenPayload => {
+export const verifyRefreshToken = (
+  token: string,
+): AuthTokenPayload & { authTokenVersion: number } => {
   return verifyToken(token, env.JWT_REFRESH_SECRET, 'refresh');
 };

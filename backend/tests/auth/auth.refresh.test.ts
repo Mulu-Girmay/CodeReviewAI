@@ -64,6 +64,7 @@ describe('Refresh Token Service', () => {
       id: userId,
       status: 'ACTIVE',
       role: 'DEVELOPER',
+      authTokenVersion: 0,
     });
   });
 
@@ -80,6 +81,7 @@ describe('Refresh Token Service', () => {
 
     const accessPayload = verifyAccessToken(result.accessToken);
     expect(accessPayload.sub).toBe(userId);
+    expect(accessPayload.authTokenVersion).toBe(0);
   });
   it('should reject an invalid refresh token', async () => {
     await expect(refreshUserTokens({ refreshToken: 'invalid-token' })).rejects.toMatchObject({
@@ -154,6 +156,22 @@ describe('Refresh Token Service', () => {
 
     await expect(refreshUserTokens({ refreshToken })).rejects.toMatchObject({
       statusCode: 401,
+    });
+
+    expect(revokeRefreshTokenFamilyMock).toHaveBeenCalledWith(familyId);
+    expect(rotateRefreshTokenMock).not.toHaveBeenCalled();
+  });
+  it('should reject refresh tokens issued before a password reset', async () => {
+    findUserByIdMock.mockResolvedValueOnce({
+      id: userId,
+      status: 'ACTIVE',
+      role: 'DEVELOPER',
+      authTokenVersion: 1,
+    });
+
+    await expect(refreshUserTokens({ refreshToken })).rejects.toMatchObject({
+      statusCode: 401,
+      message: 'Invalid or expired refresh token',
     });
 
     expect(revokeRefreshTokenFamilyMock).toHaveBeenCalledWith(familyId);

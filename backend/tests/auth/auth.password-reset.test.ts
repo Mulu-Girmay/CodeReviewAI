@@ -7,12 +7,14 @@ const {
   findUserByPasswordResetTokenMock,
   consumePasswordResetTokenMock,
   sendEmailMock,
+  logEmailErrorMock,
 } = vi.hoisted(() => ({
   findUserByEmailMock: vi.fn(),
   updatePasswordResetTokenMock: vi.fn(),
   findUserByPasswordResetTokenMock: vi.fn(),
   consumePasswordResetTokenMock: vi.fn(),
   sendEmailMock: vi.fn(),
+  logEmailErrorMock: vi.fn(),
 }));
 
 vi.mock('../../src/modules/auth/auth.repository.js', () => ({
@@ -25,6 +27,12 @@ vi.mock('../../src/modules/auth/auth.repository.js', () => ({
 vi.mock('../../src/infrastructure/email/email.js', () => ({
   emailService: {
     sendEmail: sendEmailMock,
+  },
+}));
+
+vi.mock('../../src/infrastructure/logger/winston.js', () => ({
+  default: {
+    error: logEmailErrorMock,
   },
 }));
 
@@ -81,7 +89,7 @@ describe('Password Reset Service', () => {
       genericResponse,
     );
 
-    expect(updatePasswordResetTokenMock).not.toHaveBeenCalled();
+    expect(updatePasswordResetTokenMock).toHaveBeenCalledOnce();
     expect(sendEmailMock).not.toHaveBeenCalled();
   });
 
@@ -92,8 +100,23 @@ describe('Password Reset Service', () => {
       genericResponse,
     );
 
-    expect(updatePasswordResetTokenMock).not.toHaveBeenCalled();
+    expect(updatePasswordResetTokenMock).toHaveBeenCalledOnce();
     expect(sendEmailMock).not.toHaveBeenCalled();
+  });
+
+  it('keeps the generic response and logs email delivery failures', async () => {
+    sendEmailMock.mockRejectedValue(new Error('SMTP connection failed'));
+
+    await expect(requestPasswordReset({ email: activeUser.email })).resolves.toEqual(
+      genericResponse,
+    );
+
+    await vi.waitFor(() => {
+      expect(logEmailErrorMock).toHaveBeenCalledWith(
+        'Failed to send password reset email',
+        expect.objectContaining({ userId: activeUser.id }),
+      );
+    });
   });
 
   it('hashes the replacement password and consumes the matching token', async () => {

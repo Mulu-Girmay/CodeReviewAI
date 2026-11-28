@@ -201,6 +201,9 @@ export const consumePasswordResetToken = async (
         passwordHash,
         passwordResetTokenHash: null,
         passwordResetExpiresAt: null,
+        authTokenVersion: {
+          increment: 1,
+        },
       },
     });
 

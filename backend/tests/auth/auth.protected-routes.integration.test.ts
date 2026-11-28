@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import express from 'express';
 import request from 'supertest';
 import jwt from 'jsonwebtoken';
@@ -8,6 +8,15 @@ import protectedTestRouter from './helpers/protected-test.routes.js';
 import { generateAccessToken } from '../../src/modules/auth/auth.token.js';
 import { env } from '../../src/config/environment.js';
 import { exceptionHandler } from '../../src/middleware/exceptionHandler.js';
+
+vi.mock('../../src/modules/auth/auth.repository.js', () => ({
+  findUserById: vi.fn(async (id: string) => ({
+    id,
+    role: id === administratorId ? 'ADMINISTRATOR' : 'DEVELOPER',
+    status: 'ACTIVE',
+    authTokenVersion: 0,
+  })),
+}));
 
 const app = express();
 
