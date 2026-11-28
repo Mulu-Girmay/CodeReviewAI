@@ -21,7 +21,16 @@ export const validateRequest = (
       return next(new AppError(message, 400));
     }
 
-    Object.assign(req, { [target]: result.data });
+    if (target === 'query') {
+      Object.defineProperty(req, target, {
+        configurable: true,
+        enumerable: true,
+        value: result.data,
+        writable: true,
+      });
+    } else {
+      Object.assign(req, { [target]: result.data });
+    }
 
     next();
   };

@@ -1,0 +1,300 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createHash } from 'node:crypto';
+import { AppError } from '../../src/common/errors/app-error.js';
+import {
+  FailureReason,
+  InputType,
+  ProgrammingLanguage,
+  ReviewStatus,
+} from '../../src/generated/prisma/enums.js';
+
+const {
+  createReviewRecordMock,
+  findReviewForUserMock,
+  findReviewLifecycleStateMock,
+  listReviewsForUserMock,
+  transitionReviewRecordMock,
+} = vi.hoisted(() => ({
+  createReviewRecordMock: vi.fn(),
+  findReviewForUserMock: vi.fn(),
+  findReviewLifecycleStateMock: vi.fn(),
+  listReviewsForUserMock: vi.fn(),
+  transitionReviewRecordMock: vi.fn(),
+}));
+
+vi.mock('../../src/modules/reviews/review.repository.js', () => ({
+  createReviewRecord: createReviewRecordMock,
+  findReviewForUser: findReviewForUserMock,
+  findReviewLifecycleState: findReviewLifecycleStateMock,
+  listReviewsForUser: listReviewsForUserMock,
+  transitionReviewRecord: transitionReviewRecordMock,
+}));
+
+import type { TransitionReviewStatusInput } from '../../src/modules/reviews/review.service.js';
+import {
+  createReview,
+  getReview,
+  listReviews,
+  transitionReviewStatus,
+} from '../../src/modules/reviews/review.service.js';
+
+describe('createReview', () => {
+  const user = { id: 'developer-123', role: 'DEVELOPER' as const };
+  const input = {
+    inputType: InputType.PASTE,
+    programmingLanguage: ProgrammingLanguage.TYPESCRIPT,
+    sourceCode: 'const first = 1;\r\nconst second = 2;\n',
+  };
+  const createdReview = {
+    id: 'review-123',
+    userId: user.id,
+    status: 'PENDING',
+  };
+  const allowedTransitions: Array<{ from: ReviewStatus; to: ReviewStatus }> = [
+    { from: ReviewStatus.PENDING, to: ReviewStatus.PROCESSING },
+    { from: ReviewStatus.PENDING, to: ReviewStatus.CANCELLED },
+    { from: ReviewStatus.PROCESSING, to: ReviewStatus.COMPLETED },
+    { from: ReviewStatus.PROCESSING, to: ReviewStatus.FAILED },
+    { from: ReviewStatus.PROCESSING, to: ReviewStatus.CANCELLED },
+    { from: ReviewStatus.PROCESSING, to: ReviewStatus.PENDING },
+    { from: ReviewStatus.FAILED, to: ReviewStatus.PENDING },
+  ];
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    createReviewRecordMock.mockResolvedValue(createdReview);
+    findReviewLifecycleStateMock.mockResolvedValue({
+      status: ReviewStatus.PENDING,
+      attemptCount: 0,
+    });
+    transitionReviewRecordMock.mockResolvedValue('updated');
+    listReviewsForUserMock.mockResolvedValue({ reviews: [], total: 0 });
+    findReviewForUserMock.mockResolvedValue(null);
+  });
+
+  it('derives review metadata and delegates persistence', async () => {
+    const startedAt = Date.now();
+
+    await expect(createReview(user, input)).resolves.toBe(createdReview);
+
+    const record = createReviewRecordMock.mock.calls[0][0];
+    expect(record.userId).toBe(user.id);
+    expect(record.contentHash).toBe(
+      createHash('sha256').update(input.sourceCode, 'utf8').digest('hex'),
+    );
+    expect(record.lineCount).toBe(3);
+    expect(record.expiresAt.getTime()).toBeGreaterThanOrEqual(startedAt + 30 * 24 * 60 * 60 * 1000);
+    expect(record.sourceCode).toBe(input.sourceCode);
+  });
+
+  it('rejects users who are not developers', async () => {
+    await expect(
+      createReview({ id: 'admin-123', role: 'ADMINISTRATOR' }, input),
+    ).rejects.toBeInstanceOf(AppError);
+
+    expect(createReviewRecordMock).not.toHaveBeenCalled();
+  });
+
+  it('starts processing using the observed status and attempt count', async () => {
+    await expect(
+      transitionReviewStatus({
+        reviewId: 'review-123',
+        newStatus: ReviewStatus.PROCESSING,
+      }),
+    ).resolves.toEqual({
+      reviewId: 'review-123',
+      status: ReviewStatus.PROCESSING,
+    });
+
+    expect(transitionReviewRecordMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        reviewId: 'review-123',
+        expectedStatus: ReviewStatus.PENDING,
+        expectedAttemptCount: 0,
+        newStatus: ReviewStatus.PROCESSING,
+        transitionedAt: expect.any(Date),
+      }),
+    );
+  });
+
+  it.each([ReviewStatus.COMPLETED, ReviewStatus.CANCELLED])(
+    'keeps terminal %s reviews immutable',
+    async (status) => {
+      findReviewLifecycleStateMock.mockResolvedValue({
+        status,
+        attemptCount: 1,
+      });
+
+      await expect(
+        transitionReviewStatus({
+          reviewId: 'review-123',
+          newStatus: ReviewStatus.PROCESSING,
+        }),
+      ).rejects.toMatchObject({ statusCode: 409 });
+
+      expect(transitionReviewRecordMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(allowedTransitions)('allows $from -> $to', async ({ from, to }) => {
+    findReviewLifecycleStateMock.mockResolvedValue({
+      status: from,
+      attemptCount: 1,
+    });
+
+    const transitionInput =
+      to === ReviewStatus.COMPLETED
+        ? {
+            reviewId: 'review-123',
+            newStatus: ReviewStatus.COMPLETED,
+            summary: 'Review complete',
+          }
+        : to === ReviewStatus.FAILED
+          ? {
+              reviewId: 'review-123',
+              newStatus: ReviewStatus.FAILED,
+              failureReason: FailureReason.TIMEOUT,
+              failureMessage: 'Provider timed out',
+            }
+          : {
+              reviewId: 'review-123',
+              newStatus: to,
+            };
+
+    await expect(transitionReviewStatus(transitionInput)).resolves.toEqual({
+      reviewId: 'review-123',
+      status: to,
+    });
+  });
+
+  it.each([
+    {
+      description: 'missing',
+      input: {
+        reviewId: 'review-123',
+        newStatus: ReviewStatus.FAILED,
+      },
+    },
+    {
+      description: 'invalid',
+      input: {
+        reviewId: 'review-123',
+        newStatus: ReviewStatus.FAILED,
+        failureReason: 'NOT_A_FAILURE_REASON',
+      },
+    },
+  ])('rejects a $description failure reason before querying the database', async ({ input }) => {
+    await expect(
+      transitionReviewStatus(input as unknown as TransitionReviewStatusInput),
+    ).rejects.toMatchObject({ statusCode: 400 });
+
+    expect(findReviewLifecycleStateMock).not.toHaveBeenCalled();
+    expect(transitionReviewRecordMock).not.toHaveBeenCalled();
+  });
+
+  it('rejects a missing completion summary before querying the database', async () => {
+    const input = {
+      reviewId: 'review-123',
+      newStatus: ReviewStatus.COMPLETED,
+    } as unknown as TransitionReviewStatusInput;
+
+    await expect(transitionReviewStatus(input)).rejects.toMatchObject({ statusCode: 400 });
+
+    expect(findReviewLifecycleStateMock).not.toHaveBeenCalled();
+    expect(transitionReviewRecordMock).not.toHaveBeenCalled();
+  });
+
+  it('returns not found when the review does not exist', async () => {
+    findReviewLifecycleStateMock.mockResolvedValue(null);
+
+    await expect(
+      transitionReviewStatus({
+        reviewId: 'missing-review',
+        newStatus: ReviewStatus.CANCELLED,
+      }),
+    ).rejects.toMatchObject({ statusCode: 404 });
+
+    expect(transitionReviewRecordMock).not.toHaveBeenCalled();
+  });
+
+  it('rejects a stale transition if the conditional update did not match', async () => {
+    transitionReviewRecordMock.mockResolvedValue('stale');
+
+    await expect(
+      transitionReviewStatus({
+        reviewId: 'review-123',
+        newStatus: ReviewStatus.PROCESSING,
+      }),
+    ).rejects.toMatchObject({ statusCode: 409 });
+  });
+
+  it('rejects a timeout requeue when the review already used its retry', async () => {
+    findReviewLifecycleStateMock.mockResolvedValue({
+      status: ReviewStatus.PROCESSING,
+      attemptCount: 2,
+    });
+    transitionReviewRecordMock.mockResolvedValue('timeout-retry-used');
+
+    await expect(
+      transitionReviewStatus({
+        reviewId: 'review-123',
+        newStatus: ReviewStatus.PENDING,
+      }),
+    ).rejects.toMatchObject({ statusCode: 409 });
+  });
+
+  it('lists the authenticated user reviews with pagination metadata', async () => {
+    const reviews = [{ id: 'review-123', status: ReviewStatus.PENDING }];
+    const query = {
+      page: 2,
+      limit: 10,
+      status: ReviewStatus.PENDING,
+    };
+    listReviewsForUserMock.mockResolvedValue({ reviews, total: 21 });
+
+    await expect(listReviews('developer-123', query)).resolves.toEqual({
+      reviews,
+      pagination: {
+        page: 2,
+        limit: 10,
+        total: 21,
+        totalPages: 3,
+      },
+    });
+
+    expect(listReviewsForUserMock).toHaveBeenCalledWith('developer-123', query);
+  });
+
+  it('returns zero total pages for an empty list', async () => {
+    await expect(
+      listReviews('developer-123', {
+        page: 1,
+        limit: 10,
+      }),
+    ).resolves.toEqual({
+      reviews: [],
+      pagination: {
+        page: 1,
+        limit: 10,
+        total: 0,
+        totalPages: 0,
+      },
+    });
+  });
+
+  it('retrieves a review with the authenticated owner ID', async () => {
+    const review = { id: 'review-123', findings: [] };
+    findReviewForUserMock.mockResolvedValue(review);
+
+    await expect(getReview('developer-123', 'review-123')).resolves.toBe(review);
+    expect(findReviewForUserMock).toHaveBeenCalledWith('review-123', 'developer-123');
+  });
+
+  it('returns not found for a missing or non-owned review', async () => {
+    findReviewForUserMock.mockResolvedValue(null);
+
+    await expect(getReview('developer-123', 'review-123')).rejects.toMatchObject({
+      statusCode: 404,
+    });
+  });
+});

@@ -1,0 +1,238 @@
+import { FailureReason, InputType, ReviewStatus } from '../../generated/prisma/enums.js';
+import { prisma } from '../../infrastructure/database/db.js';
+import type { ReviewListQuery, ReviewSubmissionInput } from './review.validation.js';
+
+const TIMEOUT_RETRY_REASON = 'TIMEOUT_RETRY';
+const EXPLICIT_RETRY_REASON = 'EXPLICIT_RETRY';
+
+export type CreateReviewRecordInput = ReviewSubmissionInput & {
+  userId: string;
+  contentHash: string;
+  lineCount: number;
+  expiresAt: Date;
+};
+
+export type ReviewLifecycleState = {
+  status: ReviewStatus;
+  attemptCount: number;
+};
+
+type TransitionReviewRecordInputBase = {
+  reviewId: string;
+  expectedStatus: ReviewStatus;
+  expectedAttemptCount: number;
+  transitionedAt: Date;
+};
+
+export type TransitionReviewRecordInput = TransitionReviewRecordInputBase &
+  (
+    | {
+        newStatus: typeof ReviewStatus.COMPLETED;
+        summary: string;
+      }
+    | {
+        newStatus: typeof ReviewStatus.FAILED;
+        failureReason: FailureReason;
+        failureMessage?: string;
+      }
+    | {
+        newStatus: Exclude<
+          ReviewStatus,
+          typeof ReviewStatus.COMPLETED | typeof ReviewStatus.FAILED
+        >;
+        failureReason?: never;
+        failureMessage?: never;
+        summary?: never;
+      }
+  );
+
+export type TransitionReviewRecordResult = 'updated' | 'stale' | 'timeout-retry-used';
+
+export const createReviewRecord = async (input: CreateReviewRecordInput) => {
+  return prisma.$transaction(async (tx) => {
+    const review = await tx.review.create({
+      data: {
+        userId: input.userId,
+        inputType: input.inputType,
+        fileName: input.inputType === InputType.FILE_UPLOAD ? input.fileName : null,
+        programmingLanguage: input.programmingLanguage,
+        status: ReviewStatus.PENDING,
+        contentHash: input.contentHash,
+        lineCount: input.lineCount,
+        expiresAt: input.expiresAt,
+      },
+    });
+
+    await tx.reviewSource.create({
+      data: {
+        reviewId: review.id,
+        sourceCode: input.sourceCode,
+      },
+    });
+
+    await tx.reviewStatusHistory.create({
+      data: {
+        reviewId: review.id,
+        previousStatus: null,
+        newStatus: ReviewStatus.PENDING,
+        reason: 'Review submitted',
+      },
+    });
+
+    return review;
+  });
+};
+
+export const findReviewLifecycleState = async (reviewId: string) => {
+  return prisma.review.findUnique({
+    where: { id: reviewId },
+    select: {
+      status: true,
+      attemptCount: true,
+    },
+  });
+};
+
+export const transitionReviewRecord = async (
+  input: TransitionReviewRecordInput,
+): Promise<TransitionReviewRecordResult> => {
+  return prisma.$transaction(async (tx) => {
+    const isTimeoutRetry =
+      input.expectedStatus === ReviewStatus.PROCESSING && input.newStatus === ReviewStatus.PENDING;
+
+    if (isTimeoutRetry) {
+      const previousTimeoutRetry = await tx.reviewStatusHistory.findFirst({
+        where: {
+          reviewId: input.reviewId,
+          previousStatus: ReviewStatus.PROCESSING,
+          newStatus: ReviewStatus.PENDING,
+          reason: TIMEOUT_RETRY_REASON,
+        },
+        select: { id: true },
+      });
+
+      if (previousTimeoutRetry) {
+        return 'timeout-retry-used';
+      }
+    }
+
+    const isTerminal =
+      input.newStatus === ReviewStatus.COMPLETED ||
+      input.newStatus === ReviewStatus.FAILED ||
+      input.newStatus === ReviewStatus.CANCELLED;
+    const isProcessing = input.newStatus === ReviewStatus.PROCESSING;
+    const updateResult = await tx.review.updateMany({
+      where: {
+        id: input.reviewId,
+        status: input.expectedStatus,
+        attemptCount: input.expectedAttemptCount,
+      },
+      data: {
+        status: input.newStatus,
+        finishedAt: isTerminal ? input.transitionedAt : null,
+        failureReason:
+          input.newStatus === ReviewStatus.FAILED ? (input.failureReason ?? null) : null,
+        failureMessage:
+          input.newStatus === ReviewStatus.FAILED ? (input.failureMessage ?? null) : null,
+        ...(input.newStatus === ReviewStatus.COMPLETED && {
+          summary: input.summary,
+        }),
+        ...(isProcessing && {
+          startedAt: input.transitionedAt,
+          attemptCount: { increment: 1 },
+        }),
+      },
+    });
+
+    if (updateResult.count !== 1) {
+      return 'stale';
+    }
+
+    await tx.reviewStatusHistory.create({
+      data: {
+        reviewId: input.reviewId,
+        previousStatus: input.expectedStatus,
+        newStatus: input.newStatus,
+        reason: isTimeoutRetry
+          ? TIMEOUT_RETRY_REASON
+          : input.expectedStatus === ReviewStatus.FAILED && input.newStatus === ReviewStatus.PENDING
+            ? EXPLICIT_RETRY_REASON
+            : null,
+      },
+    });
+
+    return 'updated';
+  });
+};
+
+export const listReviewsForUser = async (userId: string, query: ReviewListQuery) => {
+  const where = {
+    userId,
+    ...(query.status ? { status: query.status } : {}),
+  };
+  const skip = (query.page - 1) * query.limit;
+
+  const [reviews, total] = await Promise.all([
+    prisma.review.findMany({
+      where,
+      skip,
+      take: query.limit,
+      orderBy: { createdAt: 'desc' },
+      select: {
+        id: true,
+        inputType: true,
+        fileName: true,
+        programmingLanguage: true,
+        status: true,
+        lineCount: true,
+        summary: true,
+        startedAt: true,
+        finishedAt: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    }),
+    prisma.review.count({ where }),
+  ]);
+
+  return { reviews, total };
+};
+
+export const findReviewForUser = async (reviewId: string, userId: string) => {
+  return prisma.review.findFirst({
+    where: {
+      id: reviewId,
+      userId,
+    },
+    select: {
+      id: true,
+      inputType: true,
+      fileName: true,
+      programmingLanguage: true,
+      status: true,
+      lineCount: true,
+      summary: true,
+      startedAt: true,
+      finishedAt: true,
+      createdAt: true,
+      updatedAt: true,
+      findings: {
+        orderBy: { createdAt: 'asc' },
+        select: {
+          id: true,
+          category: true,
+          severity: true,
+          title: true,
+          description: true,
+          explanation: true,
+          lineStart: true,
+          lineEnd: true,
+          locationUnverified: true,
+          recommendation: true,
+          suggestedCode: true,
+          createdAt: true,
+        },
+      },
+    },
+  });
+};

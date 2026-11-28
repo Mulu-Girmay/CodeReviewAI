@@ -12,14 +12,15 @@ export const exceptionHandler: ErrorRequestHandler = (error, req, res, next) => 
   const statusCode = error instanceof AppError ? error.statusCode : 500;
 
   const message = error instanceof AppError ? error.message : 'Internal server error';
+  const isExpectedError = error instanceof AppError;
 
   logger.error('Request failed', {
     method: req.method,
-    path: req.originalUrl,
+    path: req.path,
     statusCode,
     errorName: error instanceof Error ? error.name : 'UnknownError',
-    errorMessage: error instanceof Error ? error.message : String(error),
-    stack: error instanceof Error ? error.stack : undefined,
+    errorMessage: isExpectedError ? error.message : 'Unhandled request error',
+    ...(isExpectedError && { stack: error.stack }),
   });
 
   res.status(statusCode).json({
