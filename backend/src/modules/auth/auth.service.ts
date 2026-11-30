@@ -351,3 +351,4 @@ export const resetUserPassword = async (input: ResetPasswordInput) => {
     message: 'Password has been reset successfully',
   };
 };
+

@@ -263,3 +263,14 @@ export const deleteReviewForUser = async (reviewId: string, userId: string) => {
     },
   });
 };
+export const findReviewSource = async (reviewId: string) => {
+  return prisma.reviewSource.findUnique({
+    where: {
+      reviewId,
+    },
+    select: {
+      reviewId: true,
+      sourceCode: true,
+    },
+  });
+};

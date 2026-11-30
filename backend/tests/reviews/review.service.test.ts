@@ -7,7 +7,7 @@ import {
   ProgrammingLanguage,
   ReviewStatus,
 } from '../../src/generated/prisma/enums.js';
-
+import { claimReview } from '../../src/modules/reviews/review.service.js';
 const {
   createReviewRecordMock,
   deleteReviewForUserMock,
@@ -16,6 +16,7 @@ const {
   findReviewLifecycleStateForUserMock,
   listReviewsForUserMock,
   transitionReviewRecordMock,
+  enqueueReviewJobMock,
 } = vi.hoisted(() => ({
   createReviewRecordMock: vi.fn(),
   deleteReviewForUserMock: vi.fn(),
@@ -24,8 +25,8 @@ const {
   findReviewLifecycleStateForUserMock: vi.fn(),
   listReviewsForUserMock: vi.fn(),
   transitionReviewRecordMock: vi.fn(),
+  enqueueReviewJobMock: vi.fn(),
 }));
-
 vi.mock('../../src/modules/reviews/review.repository.js', () => ({
   createReviewRecord: createReviewRecordMock,
   deleteReviewForUser: deleteReviewForUserMock,
@@ -34,6 +35,9 @@ vi.mock('../../src/modules/reviews/review.repository.js', () => ({
   findReviewLifecycleStateForUser: findReviewLifecycleStateForUserMock,
   listReviewsForUser: listReviewsForUserMock,
   transitionReviewRecord: transitionReviewRecordMock,
+}));
+vi.mock('../../src/modules/reviews/review.queue.js', () => ({
+  enqueueReviewJob: enqueueReviewJobMock,
 }));
 
 import type { TransitionReviewStatusInput } from '../../src/modules/reviews/review.service.js';
@@ -83,23 +87,46 @@ describe('createReview', () => {
     transitionReviewRecordMock.mockResolvedValue('updated');
     listReviewsForUserMock.mockResolvedValue({ reviews: [], total: 0 });
     findReviewForUserMock.mockResolvedValue(null);
+    enqueueReviewJobMock.mockResolvedValue(undefined);
   });
 
-  it('derives review metadata and delegates persistence', async () => {
-    const startedAt = Date.now();
+  it('persists the review before enqueueing its background job', async () => {
+  const startedAt = Date.now();
 
-    await expect(createReview(user, input)).resolves.toBe(createdReview);
+  await expect(createReview(user, input)).resolves.toBe(createdReview);
 
-    const record = createReviewRecordMock.mock.calls[0][0];
-    expect(record.userId).toBe(user.id);
-    expect(record.contentHash).toBe(
-      createHash('sha256').update(input.sourceCode, 'utf8').digest('hex'),
-    );
-    expect(record.lineCount).toBe(3);
-    expect(record.expiresAt.getTime()).toBeGreaterThanOrEqual(startedAt + 30 * 24 * 60 * 60 * 1000);
-    expect(record.sourceCode).toBe(input.sourceCode);
-  });
+  // Verify PostgreSQL persistence data.
+  const record = createReviewRecordMock.mock.calls[0][0];
 
+  expect(record.userId).toBe(user.id);
+  expect(record.contentHash).toBe(
+    createHash('sha256').update(input.sourceCode, 'utf8').digest('hex'),
+  );
+  expect(record.lineCount).toBe(3);
+  expect(record.expiresAt.getTime()).toBeGreaterThanOrEqual(
+    startedAt + 30 * 24 * 60 * 60 * 1000,
+  );
+  expect(record.sourceCode).toBe(input.sourceCode);
+
+  // Verify that the queue receives the created review ID.
+  expect(enqueueReviewJobMock).toHaveBeenCalledOnce();
+  expect(enqueueReviewJobMock).toHaveBeenCalledWith(createdReview.id);
+
+  // Verify database creation happens before job enqueueing.
+  expect(createReviewRecordMock.mock.invocationCallOrder[0]).toBeLessThan(
+    enqueueReviewJobMock.mock.invocationCallOrder[0],
+  );
+});
+it('propagates queue errors when job enqueueing fails', async () => {
+  const queueError = new Error('Redis unavailable');
+
+  enqueueReviewJobMock.mockRejectedValueOnce(queueError);
+
+  await expect(createReview(user, input)).rejects.toThrow(queueError);
+
+  expect(createReviewRecordMock).toHaveBeenCalledOnce();
+  expect(enqueueReviewJobMock).toHaveBeenCalledWith(createdReview.id);
+});
   it('rejects users who are not developers', async () => {
     await expect(
       createReview({ id: 'admin-123', role: 'ADMINISTRATOR' }, input),

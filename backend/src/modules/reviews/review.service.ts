@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { AppError } from '../../common/errors/app-error.js';
 import { FailureReason, ReviewStatus } from '../../generated/prisma/enums.js';
 import type { AuthenticatedUser } from '../auth/auth.types.js';
+import { enqueueReviewJob } from './review.queue.js';
 import {
   createReviewRecord,
   deleteReviewForUser,
@@ -10,26 +11,40 @@ import {
   findReviewLifecycleStateForUser,
   listReviewsForUser,
   transitionReviewRecord,
+    findReviewSource,
 } from './review.repository.js';
 import type { ReviewListQuery, ReviewSubmissionInput } from './review.validation.js';
 
 const REVIEW_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 
-export const createReview = async (user: AuthenticatedUser, input: ReviewSubmissionInput) => {
+export const createReview = async (
+  user: AuthenticatedUser,
+  input: ReviewSubmissionInput,
+) => {
   if (user.role !== 'DEVELOPER') {
     throw new AppError('Only developers can submit reviews', 403);
   }
 
-  const contentHash = createHash('sha256').update(input.sourceCode, 'utf8').digest('hex');
+  const contentHash = createHash('sha256')
+    .update(input.sourceCode, 'utf8')
+    .digest('hex');
+
   const lineCount = input.sourceCode.split(/\r\n|\n|\r/).length;
 
-  return createReviewRecord({
+  // 1. Save the review and source code in PostgreSQL.
+  const review = await createReviewRecord({
     ...input,
     userId: user.id,
     contentHash,
     lineCount,
     expiresAt: new Date(Date.now() + REVIEW_RETENTION_MS),
   });
+
+  // 2. Enqueue the review for background processing.
+  await enqueueReviewJob(review.id);
+
+  // 3. Return the created review.
+  return review;
 };
 
 type TransitionReviewStatusInputBase = {
@@ -180,4 +195,32 @@ export const getReview = async (userId: string, reviewId: string) => {
   }
 
   return review;
+};
+export async function claimReview(reviewId: string): Promise<boolean> {
+  try {
+    await applyReviewStatusTransition(
+      {
+        reviewId,
+        newStatus: ReviewStatus.PROCESSING,
+      },
+      ReviewStatus.PENDING,
+    );
+
+    return true;
+  } catch (error) {
+    if (error instanceof AppError && [404, 409].includes(error.statusCode)) {
+      return false;
+    }
+
+    throw error;
+  }
+}
+export const getReviewSource = async (reviewId: string) => {
+  const source = await findReviewSource(reviewId);
+
+  if (!source) {
+    throw new AppError('Review source not found', 404);
+  }
+
+  return source;
 };
