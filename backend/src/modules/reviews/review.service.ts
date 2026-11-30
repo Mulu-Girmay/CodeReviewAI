@@ -14,7 +14,8 @@ import {
   findReviewSource,
 } from './review.repository.js';
 import type { ReviewListQuery, ReviewSubmissionInput } from './review.validation.js';
-
+import { completeReviewRecord } from './review.repository.js';
+import type { AIFinding } from '../../ai/interfaces/ai.types.js';
 const REVIEW_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 
 export const createReview = async (user: AuthenticatedUser, input: ReviewSubmissionInput) => {
@@ -263,3 +264,35 @@ export const getReviewSource = async (reviewId: string) => {
 
   return source;
 };
+
+type CompleteReviewInput = {
+  summary: string;
+  findings: AIFinding[];
+  provider: string;
+  model: string;
+  promptVersion: string;
+};
+
+export async function completeReview(
+  reviewId: string,
+  result: CompleteReviewInput,
+): Promise<boolean> {
+  // 1. Retrieve the current review state.
+  const lifecycleState = await findReviewLifecycleState(reviewId);
+
+  // 2. Only PROCESSING reviews can be completed.
+  if (!lifecycleState || lifecycleState.status !== ReviewStatus.PROCESSING) {
+    return false;
+  }
+
+  // 3. Save the AI result and complete the review atomically.
+  const completion = await completeReviewRecord({
+    reviewId,
+    expectedAttemptCount: lifecycleState.attemptCount,
+    ...result,
+    transitionedAt: new Date(),
+  });
+
+  // 4. Report whether the completion succeeded.
+  return completion === 'updated';
+}

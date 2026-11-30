@@ -1,4 +1,5 @@
 import { Queue } from 'bullmq';
+import type { ConnectionOptions } from 'bullmq';
 import { redisConnection } from '../../infrastructure/queue/redis.connection.js';
 
 export interface ReviewJobData {
@@ -7,9 +8,18 @@ export interface ReviewJobData {
 
 export const REVIEW_QUEUE_NAME = 'review-processing';
 
-export const reviewQueue = new Queue<ReviewJobData>(REVIEW_QUEUE_NAME, {
-  connection: redisConnection,
-});
+/**
+ * Creates a BullMQ Queue for review processing.
+ * Accepts an optional queue name and connection for test isolation.
+ */
+export function createReviewQueue(
+  queueName: string = REVIEW_QUEUE_NAME,
+  connection: ConnectionOptions = redisConnection,
+) {
+  return new Queue<ReviewJobData>(queueName, { connection });
+}
+
+export const reviewQueue = createReviewQueue();
 
 export async function enqueueReviewJob(reviewId: string) {
   return reviewQueue.add(

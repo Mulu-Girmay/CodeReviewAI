@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { MockAIAdapter } from '../../src/ai/adapters/mocke.adapter.js';
+import { MockAIAdapter } from '../../src/ai/adapters/mock.adapter.js';
 import { AIReviewResponseSchema } from '../../src/ai/interfaces/ai.schema.js';
 
 describe('MockAIAdapter', () => {

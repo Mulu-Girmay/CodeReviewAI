@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { AIGateway } from '../../src/ai/gateway/ai.gateway.js';
-import type { AIProvider } from '../../src/ai/interfaces/ai.provider.interface.js';
+import type { AIProvider } from '../../src/ai/interfaces/ai-provider.interface.js';
 import type { AIReviewRequest, AIReviewResponse } from '../../src/ai/interfaces/ai.types.js';
 
 describe('AIGateway', () => {

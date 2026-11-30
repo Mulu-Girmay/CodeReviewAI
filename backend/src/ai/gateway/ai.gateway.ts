@@ -1,4 +1,4 @@
-import type { AIProvider } from '../interfaces/ai.provider.interface.js';
+import type { AIProvider } from '../interfaces/ai-provider.interface.js';
 import type { AIReviewRequest, AIReviewResponse } from '../interfaces/ai.types.js';
 
 export class AIGateway {

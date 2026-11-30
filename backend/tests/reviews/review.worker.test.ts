@@ -1,7 +1,10 @@
 import { describe, it, expect, beforeEach, beforeAll, vi } from 'vitest';
+
 const {
   claimReviewMock,
   getReviewSourceMock,
+  completeReviewMock,
+  analyzeReviewMock,
   releaseReviewForRetryMock,
   failReviewMock,
   workerConstructorCalls,
@@ -10,6 +13,8 @@ const {
 } = vi.hoisted(() => ({
   claimReviewMock: vi.fn(),
   getReviewSourceMock: vi.fn(),
+  completeReviewMock: vi.fn(),
+  analyzeReviewMock: vi.fn(),
   releaseReviewForRetryMock: vi.fn(),
   failReviewMock: vi.fn(),
   workerConstructorCalls: [] as Array<[string, unknown]>,
@@ -45,14 +50,25 @@ vi.mock('../../src/infrastructure/queue/redis.connection.js', () => ({
 }));
 
 vi.mock('../../src/infrastructure/logger/winston.js', () => ({
-  default: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
+  default: {
+    info: vi.fn(),
+    warn: vi.fn(),
+    error: vi.fn(),
+  },
 }));
 
 vi.mock('../../src/modules/reviews/review.service.js', () => ({
   claimReview: claimReviewMock,
   getReviewSource: getReviewSourceMock,
+  completeReview: completeReviewMock,
   releaseReviewForRetry: releaseReviewForRetryMock,
   failReview: failReviewMock,
+}));
+
+vi.mock('../../src/modules/reviews/review-ai.service.js', () => ({
+  reviewAIService: {
+    analyzeReview: analyzeReviewMock,
+  },
 }));
 
 describe('reviewWorker', () => {
@@ -66,38 +82,71 @@ describe('reviewWorker', () => {
     opts: { attempts: 3 },
   };
 
+  const sourceCode = 'console.log("Hello");';
+
+  const source = {
+    reviewId,
+    sourceCode,
+    review: {
+      programmingLanguage: 'JAVASCRIPT',
+    },
+  };
+
+  const aiResult = {
+    summary: 'The code looks good.',
+    findings: [],
+    provider: 'mock',
+    model: 'mock-v1',
+    promptVersion: 'code-review-v1',
+  };
+
   beforeAll(async () => {
     vi.resetModules();
+
     const queueModule = await import('../../src/modules/reviews/review.queue.js');
     reviewQueueName = queueModule.REVIEW_QUEUE_NAME;
+
     await import('../../src/modules/reviews/review.worker.js');
   });
 
   beforeEach(() => {
     claimReviewMock.mockReset();
     getReviewSourceMock.mockReset();
+    completeReviewMock.mockReset();
+    analyzeReviewMock.mockReset();
     releaseReviewForRetryMock.mockReset();
     failReviewMock.mockReset();
   });
 
-  it('should claim a review and retrieve its source code', async () => {
+  it('should analyze source code and complete the review', async () => {
     claimReviewMock.mockResolvedValue(true);
-
-    getReviewSourceMock.mockResolvedValue({
-      reviewId,
-      sourceCode: 'console.log("Hello");',
-    });
+    getReviewSourceMock.mockResolvedValue(source);
+    analyzeReviewMock.mockResolvedValue(aiResult);
+    completeReviewMock.mockResolvedValue(true);
 
     const result = await workerProcessors[0](job);
 
-    expect(result).toEqual({
-      reviewId,
-      sourceRetrieved: true,
-      status: 'ready-for-analysis',
+    expect(claimReviewMock).toHaveBeenCalledWith(reviewId);
+
+    expect(getReviewSourceMock).toHaveBeenCalledWith(reviewId);
+
+    expect(analyzeReviewMock).toHaveBeenCalledWith({
+      sourceCode,
+      programmingLanguage: 'JAVASCRIPT',
     });
 
-    expect(claimReviewMock).toHaveBeenCalledWith(reviewId);
-    expect(getReviewSourceMock).toHaveBeenCalledWith(reviewId);
+    expect(completeReviewMock).toHaveBeenCalledWith(reviewId, aiResult);
+
+    expect(result).toEqual({
+      reviewId,
+      status: 'completed',
+      findingCount: 0,
+      provider: 'mock',
+      model: 'mock-v1',
+    });
+
+    expect(releaseReviewForRetryMock).not.toHaveBeenCalled();
+    expect(failReviewMock).not.toHaveBeenCalled();
   });
 
   it('should skip a review that has already been claimed', async () => {
@@ -111,15 +160,110 @@ describe('reviewWorker', () => {
     });
 
     expect(getReviewSourceMock).not.toHaveBeenCalled();
+    expect(analyzeReviewMock).not.toHaveBeenCalled();
+    expect(completeReviewMock).not.toHaveBeenCalled();
   });
 
-  it('should propagate errors when source retrieval fails', async () => {
+  it('should release the review when source retrieval fails before the final attempt', async () => {
     const error = new Error('Database connection failed');
 
     claimReviewMock.mockResolvedValue(true);
     getReviewSourceMock.mockRejectedValue(error);
+    releaseReviewForRetryMock.mockResolvedValue(undefined);
 
-    await expect(workerProcessors[0](job)).rejects.toBe(error);
+    const retryJob = {
+      ...job,
+      attemptsMade: 1,
+    };
+
+    await expect(workerProcessors[0](retryJob)).rejects.toBe(error);
+
+    expect(releaseReviewForRetryMock).toHaveBeenCalledWith(reviewId);
+    expect(failReviewMock).not.toHaveBeenCalled();
+    expect(analyzeReviewMock).not.toHaveBeenCalled();
+  });
+
+  it('should release the review when AI analysis fails before the final attempt', async () => {
+    const error = new Error('AI provider unavailable');
+
+    claimReviewMock.mockResolvedValue(true);
+    getReviewSourceMock.mockResolvedValue(source);
+    analyzeReviewMock.mockRejectedValue(error);
+    releaseReviewForRetryMock.mockResolvedValue(undefined);
+
+    const retryJob = {
+      ...job,
+      attemptsMade: 1,
+    };
+
+    await expect(workerProcessors[0](retryJob)).rejects.toBe(error);
+
+    expect(analyzeReviewMock).toHaveBeenCalledOnce();
+    expect(releaseReviewForRetryMock).toHaveBeenCalledWith(reviewId);
+    expect(completeReviewMock).not.toHaveBeenCalled();
+    expect(failReviewMock).not.toHaveBeenCalled();
+  });
+
+  it('should mark the review as FAILED on the final processor attempt', async () => {
+    claimReviewMock.mockResolvedValue(true);
+    getReviewSourceMock.mockResolvedValue(source);
+    analyzeReviewMock.mockRejectedValue(new Error('Persistent AI error'));
+    failReviewMock.mockResolvedValue(undefined);
+
+    const finalJob = {
+      ...job,
+      attemptsMade: 2,
+    };
+
+    await expect(workerProcessors[0](finalJob)).rejects.toThrow('Persistent AI error');
+
+    expect(failReviewMock).toHaveBeenCalledWith(
+      reviewId,
+      'INTERNAL_ERROR',
+      'Review processing failed after all retry attempts',
+    );
+
+    expect(releaseReviewForRetryMock).not.toHaveBeenCalled();
+    expect(completeReviewMock).not.toHaveBeenCalled();
+  });
+
+  it('should skip completion when the review is no longer PROCESSING', async () => {
+    claimReviewMock.mockResolvedValue(true);
+    getReviewSourceMock.mockResolvedValue(source);
+    analyzeReviewMock.mockResolvedValue(aiResult);
+    completeReviewMock.mockResolvedValue(false);
+
+    const result = await workerProcessors[0](job);
+
+    expect(result).toEqual({
+      skipped: true,
+      reviewId,
+      reason: 'stale-or-terminal',
+    });
+
+    expect(completeReviewMock).toHaveBeenCalledWith(reviewId, aiResult);
+    expect(releaseReviewForRetryMock).not.toHaveBeenCalled();
+    expect(failReviewMock).not.toHaveBeenCalled();
+  });
+
+  it('should not call status transitions when the review was not claimed', async () => {
+    claimReviewMock.mockResolvedValue(false);
+
+    const retryJob = {
+      ...job,
+      attemptsMade: 1,
+    };
+
+    const result = await workerProcessors[0](retryJob);
+
+    expect(result).toEqual({
+      skipped: true,
+      reviewId,
+    });
+
+    expect(releaseReviewForRetryMock).not.toHaveBeenCalled();
+    expect(failReviewMock).not.toHaveBeenCalled();
+    expect(completeReviewMock).not.toHaveBeenCalled();
   });
 
   it('should register the worker with the correct queue and concurrency', () => {
@@ -133,83 +277,5 @@ describe('reviewWorker', () => {
 
   it('should register completed, failed, and error event handlers', () => {
     expect(registeredEvents).toEqual(expect.arrayContaining(['completed', 'failed', 'error']));
-  });
-
-  it('should release the review to PENDING on a non-final processor failure', async () => {
-    const retryJob = {
-      id: reviewId,
-      data: { reviewId },
-      // attemptsMade is the count *before* this attempt; 1 of 3 means more remain.
-      attemptsMade: 1,
-      opts: { attempts: 3 },
-    };
-
-    claimReviewMock.mockResolvedValue(true);
-    getReviewSourceMock.mockRejectedValue(new Error('Transient DB error'));
-    releaseReviewForRetryMock.mockResolvedValue(undefined);
-
-    await expect(workerProcessors[0](retryJob)).rejects.toThrow('Transient DB error');
-
-    expect(releaseReviewForRetryMock).toHaveBeenCalledWith(reviewId);
-    expect(failReviewMock).not.toHaveBeenCalled();
-  });
-
-  it('should mark the review as FAILED on the final processor attempt', async () => {
-    const finalJob = {
-      id: reviewId,
-      data: { reviewId },
-      // attemptsMade + 1 === attempts means this is the last attempt.
-      attemptsMade: 2,
-      opts: { attempts: 3 },
-    };
-
-    claimReviewMock.mockResolvedValue(true);
-    getReviewSourceMock.mockRejectedValue(new Error('Persistent error'));
-    failReviewMock.mockResolvedValue(undefined);
-
-    await expect(workerProcessors[0](finalJob)).rejects.toThrow('Persistent error');
-
-    expect(failReviewMock).toHaveBeenCalledWith(
-      reviewId,
-      'INTERNAL_ERROR',
-      'All retry attempts exhausted',
-    );
-    expect(releaseReviewForRetryMock).not.toHaveBeenCalled();
-  });
-
-  it('should not call status transitions when the review was not claimed', async () => {
-    const retryJob = {
-      id: reviewId,
-      data: { reviewId },
-      attemptsMade: 1,
-      opts: { attempts: 3 },
-    };
-
-    claimReviewMock.mockResolvedValue(false);
-
-    const result = await workerProcessors[0](retryJob);
-
-    expect(result).toEqual({ skipped: true, reviewId });
-    expect(releaseReviewForRetryMock).not.toHaveBeenCalled();
-    expect(failReviewMock).not.toHaveBeenCalled();
-  });
-
-  it('should not overwrite a completed or cancelled review on a stale processor error', async () => {
-    // releaseReviewForRetry silently swallows 409 for stale/already-transitioned reviews.
-    const staleJob = {
-      id: reviewId,
-      data: { reviewId },
-      attemptsMade: 1,
-      opts: { attempts: 3 },
-    };
-
-    claimReviewMock.mockResolvedValue(true);
-    getReviewSourceMock.mockRejectedValue(new Error('Stale error'));
-    releaseReviewForRetryMock.mockResolvedValue(undefined);
-
-    await expect(workerProcessors[0](staleJob)).rejects.toThrow('Stale error');
-
-    expect(releaseReviewForRetryMock).toHaveBeenCalledWith(reviewId);
-    expect(failReviewMock).not.toHaveBeenCalled();
   });
 });

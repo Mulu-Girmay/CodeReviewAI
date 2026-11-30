@@ -1,7 +1,7 @@
 import { FailureReason, InputType, ReviewStatus } from '../../generated/prisma/enums.js';
 import { prisma } from '../../infrastructure/database/db.js';
 import type { ReviewListQuery, ReviewSubmissionInput } from './review.validation.js';
-
+import type { AIFinding } from '../../ai/interfaces/ai.types.js';
 const TIMEOUT_RETRY_REASON = 'TIMEOUT_RETRY';
 const EXPLICIT_RETRY_REASON = 'EXPLICIT_RETRY';
 
@@ -23,6 +23,20 @@ type TransitionReviewRecordInputBase = {
   expectedStatus: ReviewStatus;
   expectedAttemptCount: number;
   transitionedAt: Date;
+};
+export const findReviewSource = async (reviewId: string) => {
+  return prisma.reviewSource.findUnique({
+    where: { reviewId },
+    select: {
+      reviewId: true,
+      sourceCode: true,
+      review: {
+        select: {
+          programmingLanguage: true,
+        },
+      },
+    },
+  });
 };
 
 export type TransitionReviewRecordInput = TransitionReviewRecordInputBase &
@@ -263,17 +277,6 @@ export const deleteReviewForUser = async (reviewId: string, userId: string) => {
     },
   });
 };
-export const findReviewSource = async (reviewId: string) => {
-  return prisma.reviewSource.findUnique({
-    where: {
-      reviewId,
-    },
-    select: {
-      reviewId: true,
-      sourceCode: true,
-    },
-  });
-};
 
 /**
  * Returns IDs of reviews that have been PENDING for longer than `olderThanMs`.
@@ -292,4 +295,79 @@ export const findStuckPendingReviews = async (olderThanMs: number): Promise<stri
   });
 
   return rows.map((r) => r.id);
+};
+
+export type CompleteReviewRecordInput = {
+  reviewId: string;
+  expectedAttemptCount: number;
+  summary: string;
+  provider: string;
+  model: string;
+  promptVersion: string;
+  findings: AIFinding[];
+  transitionedAt: Date;
+};
+
+export type CompleteReviewRecordResult = 'updated' | 'stale';
+
+export const completeReviewRecord = async (
+  input: CompleteReviewRecordInput,
+): Promise<CompleteReviewRecordResult> => {
+  return prisma.$transaction(async (tx) => {
+    // 1. Complete only if the review is still PROCESSING
+    // and belongs to the expected processing attempt.
+    const updateResult = await tx.review.updateMany({
+      where: {
+        id: input.reviewId,
+        status: ReviewStatus.PROCESSING,
+        attemptCount: input.expectedAttemptCount,
+      },
+      data: {
+        status: ReviewStatus.COMPLETED,
+        summary: input.summary,
+        provider: input.provider,
+        model: input.model,
+        promptVersion: input.promptVersion,
+        finishedAt: input.transitionedAt,
+        failureReason: null,
+        failureMessage: null,
+      },
+    });
+
+    // Another operation may have cancelled or changed the review.
+    if (updateResult.count !== 1) {
+      return 'stale';
+    }
+
+    // 2. Save all findings in the same transaction.
+    if (input.findings.length > 0) {
+      await tx.finding.createMany({
+        data: input.findings.map((finding) => ({
+          reviewId: input.reviewId,
+          category: finding.category,
+          severity: finding.severity,
+          title: finding.title,
+          description: finding.description,
+          explanation: finding.explanation,
+          lineStart: finding.lineStart,
+          lineEnd: finding.lineEnd,
+          locationUnverified: finding.locationUnverified,
+          recommendation: finding.recommendation,
+          suggestedCode: finding.suggestedCode,
+        })),
+      });
+    }
+
+    // 3. Record the status transition.
+    await tx.reviewStatusHistory.create({
+      data: {
+        reviewId: input.reviewId,
+        previousStatus: ReviewStatus.PROCESSING,
+        newStatus: ReviewStatus.COMPLETED,
+        reason: 'AI review completed',
+      },
+    });
+
+    return 'updated';
+  });
 };
