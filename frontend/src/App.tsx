@@ -1,8 +1,12 @@
+import { ReviewsTest } from './features/reviews/components/ReviewsTest'
+
 function App() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-950">
-      <h1 className="text-4xl font-bold text-white">AI Code Review Assistant</h1>
-    </div>
+    <main className="p-8">
+      <h1 className="mb-4 text-2xl font-bold">AI Code Review Assistant</h1>
+
+      <ReviewsTest />
+    </main>
   )
 }
 
