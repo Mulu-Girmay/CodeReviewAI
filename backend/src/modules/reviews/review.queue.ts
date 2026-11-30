@@ -27,3 +27,11 @@ export async function enqueueReviewJob(reviewId: string) {
     },
   );
 }
+
+/**
+ * Returns the BullMQ job for a review, or null if it does not exist.
+ * Safe to call concurrently — BullMQ's getJob is a read-only Redis lookup.
+ */
+export async function getReviewJob(reviewId: string) {
+  return reviewQueue.getJob(reviewId);
+}

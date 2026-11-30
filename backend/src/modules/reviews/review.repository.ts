@@ -274,3 +274,22 @@ export const findReviewSource = async (reviewId: string) => {
     },
   });
 };
+
+/**
+ * Returns IDs of reviews that have been PENDING for longer than `olderThanMs`.
+ * A short minimum age prevents racing with brand-new submissions.
+ */
+export const findStuckPendingReviews = async (olderThanMs: number): Promise<string[]> => {
+  const cutoff = new Date(Date.now() - olderThanMs);
+
+  const rows = await prisma.review.findMany({
+    where: {
+      status: ReviewStatus.PENDING,
+      createdAt: { lt: cutoff },
+    },
+    select: { id: true },
+    orderBy: { createdAt: 'asc' },
+  });
+
+  return rows.map((r) => r.id);
+};
