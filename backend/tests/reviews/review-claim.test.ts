@@ -3,10 +3,7 @@ import { AppError } from '../../src/common/errors/app-error.js';
 import { ReviewStatus } from '../../src/generated/prisma/enums.js';
 import { claimReview } from '../../src/modules/reviews/review.service.js';
 
-const {
-  findReviewLifecycleStateMock,
-  transitionReviewRecordMock,
-} = vi.hoisted(() => ({
+const { findReviewLifecycleStateMock, transitionReviewRecordMock } = vi.hoisted(() => ({
   findReviewLifecycleStateMock: vi.fn(),
   transitionReviewRecordMock: vi.fn(),
 }));

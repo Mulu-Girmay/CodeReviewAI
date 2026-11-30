@@ -14,7 +14,7 @@ const environmentSchema = z.object({
   EMAIL_FROM: z.string().email(),
   FRONTEND_URL: z.string().url(),
   REDIS_HOST: z.string().default('127.0.0.1'),
-REDIS_PORT: z.coerce.number().int().positive().default(6379),
+  REDIS_PORT: z.coerce.number().int().positive().default(6379),
 });
 
 export type Environment = z.infer<typeof environmentSchema>;

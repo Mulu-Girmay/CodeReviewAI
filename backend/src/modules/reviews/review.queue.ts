@@ -19,6 +19,11 @@ export async function enqueueReviewJob(reviewId: string) {
       jobId: reviewId,
       removeOnComplete: true,
       removeOnFail: true,
+      attempts: 3,
+      backoff: {
+        type: 'exponential',
+        delay: 2000,
+      },
     },
   );
 }

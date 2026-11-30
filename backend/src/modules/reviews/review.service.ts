@@ -11,23 +11,18 @@ import {
   findReviewLifecycleStateForUser,
   listReviewsForUser,
   transitionReviewRecord,
-    findReviewSource,
+  findReviewSource,
 } from './review.repository.js';
 import type { ReviewListQuery, ReviewSubmissionInput } from './review.validation.js';
 
 const REVIEW_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 
-export const createReview = async (
-  user: AuthenticatedUser,
-  input: ReviewSubmissionInput,
-) => {
+export const createReview = async (user: AuthenticatedUser, input: ReviewSubmissionInput) => {
   if (user.role !== 'DEVELOPER') {
     throw new AppError('Only developers can submit reviews', 403);
   }
 
-  const contentHash = createHash('sha256')
-    .update(input.sourceCode, 'utf8')
-    .digest('hex');
+  const contentHash = createHash('sha256').update(input.sourceCode, 'utf8').digest('hex');
 
   const lineCount = input.sourceCode.split(/\r\n|\n|\r/).length;
 
@@ -215,6 +210,50 @@ export async function claimReview(reviewId: string): Promise<boolean> {
     throw error;
   }
 }
+/**
+ * Called by the worker before a BullMQ retry attempt.
+ * Transitions PROCESSING → PENDING so the next attempt can claim it.
+ * Silently ignores stale/already-transitioned reviews.
+ */
+export const releaseReviewForRetry = async (reviewId: string): Promise<void> => {
+  try {
+    await applyReviewStatusTransition({
+      reviewId,
+      newStatus: ReviewStatus.PENDING,
+    });
+  } catch (error) {
+    if (error instanceof AppError && [404, 409].includes(error.statusCode)) {
+      return;
+    }
+    throw error;
+  }
+};
+
+/**
+ * Called by the worker on the final failed attempt.
+ * Transitions PROCESSING → FAILED with the given reason.
+ * Silently ignores stale/already-transitioned reviews.
+ */
+export const failReview = async (
+  reviewId: string,
+  failureReason: FailureReason,
+  failureMessage?: string,
+): Promise<void> => {
+  try {
+    await applyReviewStatusTransition({
+      reviewId,
+      newStatus: ReviewStatus.FAILED,
+      failureReason,
+      failureMessage,
+    });
+  } catch (error) {
+    if (error instanceof AppError && [404, 409].includes(error.statusCode)) {
+      return;
+    }
+    throw error;
+  }
+};
+
 export const getReviewSource = async (reviewId: string) => {
   const source = await findReviewSource(reviewId);
 

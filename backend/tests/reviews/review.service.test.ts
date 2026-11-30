@@ -91,42 +91,40 @@ describe('createReview', () => {
   });
 
   it('persists the review before enqueueing its background job', async () => {
-  const startedAt = Date.now();
+    const startedAt = Date.now();
 
-  await expect(createReview(user, input)).resolves.toBe(createdReview);
+    await expect(createReview(user, input)).resolves.toBe(createdReview);
 
-  // Verify PostgreSQL persistence data.
-  const record = createReviewRecordMock.mock.calls[0][0];
+    // Verify PostgreSQL persistence data.
+    const record = createReviewRecordMock.mock.calls[0][0];
 
-  expect(record.userId).toBe(user.id);
-  expect(record.contentHash).toBe(
-    createHash('sha256').update(input.sourceCode, 'utf8').digest('hex'),
-  );
-  expect(record.lineCount).toBe(3);
-  expect(record.expiresAt.getTime()).toBeGreaterThanOrEqual(
-    startedAt + 30 * 24 * 60 * 60 * 1000,
-  );
-  expect(record.sourceCode).toBe(input.sourceCode);
+    expect(record.userId).toBe(user.id);
+    expect(record.contentHash).toBe(
+      createHash('sha256').update(input.sourceCode, 'utf8').digest('hex'),
+    );
+    expect(record.lineCount).toBe(3);
+    expect(record.expiresAt.getTime()).toBeGreaterThanOrEqual(startedAt + 30 * 24 * 60 * 60 * 1000);
+    expect(record.sourceCode).toBe(input.sourceCode);
 
-  // Verify that the queue receives the created review ID.
-  expect(enqueueReviewJobMock).toHaveBeenCalledOnce();
-  expect(enqueueReviewJobMock).toHaveBeenCalledWith(createdReview.id);
+    // Verify that the queue receives the created review ID.
+    expect(enqueueReviewJobMock).toHaveBeenCalledOnce();
+    expect(enqueueReviewJobMock).toHaveBeenCalledWith(createdReview.id);
 
-  // Verify database creation happens before job enqueueing.
-  expect(createReviewRecordMock.mock.invocationCallOrder[0]).toBeLessThan(
-    enqueueReviewJobMock.mock.invocationCallOrder[0],
-  );
-});
-it('propagates queue errors when job enqueueing fails', async () => {
-  const queueError = new Error('Redis unavailable');
+    // Verify database creation happens before job enqueueing.
+    expect(createReviewRecordMock.mock.invocationCallOrder[0]).toBeLessThan(
+      enqueueReviewJobMock.mock.invocationCallOrder[0],
+    );
+  });
+  it('propagates queue errors when job enqueueing fails', async () => {
+    const queueError = new Error('Redis unavailable');
 
-  enqueueReviewJobMock.mockRejectedValueOnce(queueError);
+    enqueueReviewJobMock.mockRejectedValueOnce(queueError);
 
-  await expect(createReview(user, input)).rejects.toThrow(queueError);
+    await expect(createReview(user, input)).rejects.toThrow(queueError);
 
-  expect(createReviewRecordMock).toHaveBeenCalledOnce();
-  expect(enqueueReviewJobMock).toHaveBeenCalledWith(createdReview.id);
-});
+    expect(createReviewRecordMock).toHaveBeenCalledOnce();
+    expect(enqueueReviewJobMock).toHaveBeenCalledWith(createdReview.id);
+  });
   it('rejects users who are not developers', async () => {
     await expect(
       createReview({ id: 'admin-123', role: 'ADMINISTRATOR' }, input),

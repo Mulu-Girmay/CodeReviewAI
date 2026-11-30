@@ -12,8 +12,6 @@ async function testReviewQueue() {
     console.log('Job name:', job.name);
     console.log('Job data:', job.data);
     console.log('Job state:', await job.getState());
-
-
   } finally {
     await reviewQueue.close();
     await redisConnection.quit();

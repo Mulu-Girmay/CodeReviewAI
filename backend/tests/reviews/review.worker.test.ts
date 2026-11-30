@@ -1,23 +1,22 @@
-import {
-  describe,
-  it,
-  expect,
-  beforeEach,
-  beforeAll,
-  vi,
-} from 'vitest';
+import { describe, it, expect, beforeEach, beforeAll, vi } from 'vitest';
 const {
   claimReviewMock,
   getReviewSourceMock,
+  releaseReviewForRetryMock,
+  failReviewMock,
   workerConstructorCalls,
   workerProcessors,
   registeredEvents,
+  failedHandlers,
 } = vi.hoisted(() => ({
   claimReviewMock: vi.fn(),
   getReviewSourceMock: vi.fn(),
+  releaseReviewForRetryMock: vi.fn(),
+  failReviewMock: vi.fn(),
   workerConstructorCalls: [] as Array<[string, unknown]>,
   workerProcessors: [] as Array<(job: unknown) => Promise<unknown>>,
   registeredEvents: [] as string[],
+  failedHandlers: [] as Array<(job: unknown, error: Error) => Promise<void>>,
 }));
 
 vi.mock('bullmq', () => ({
@@ -31,8 +30,11 @@ vi.mock('bullmq', () => ({
       workerProcessors.push(processor);
     }
 
-    on(event: string, _callback: (...args: unknown[]) => void) {
+    on(event: string, callback: (...args: unknown[]) => void) {
       registeredEvents.push(event);
+      if (event === 'failed') {
+        failedHandlers.push(callback as (job: unknown, error: Error) => Promise<void>);
+      }
       return this;
     }
   },
@@ -47,9 +49,15 @@ vi.mock('../../src/infrastructure/queue/redis.connection.js', () => ({
   redisConnection: {},
 }));
 
+vi.mock('../../src/infrastructure/logger/winston.js', () => ({
+  default: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
+}));
+
 vi.mock('../../src/modules/reviews/review.service.js', () => ({
   claimReview: claimReviewMock,
   getReviewSource: getReviewSourceMock,
+  releaseReviewForRetry: releaseReviewForRetryMock,
+  failReview: failReviewMock,
 }));
 
 describe('reviewWorker', () => {
@@ -63,9 +71,7 @@ describe('reviewWorker', () => {
 
   beforeAll(async () => {
     vi.resetModules();
-    const queueModule = await import(
-      '../../src/modules/reviews/review.queue.js'
-    );
+    const queueModule = await import('../../src/modules/reviews/review.queue.js');
     reviewQueueName = queueModule.REVIEW_QUEUE_NAME;
     await import('../../src/modules/reviews/review.worker.js');
   });
@@ -73,6 +79,8 @@ describe('reviewWorker', () => {
   beforeEach(() => {
     claimReviewMock.mockReset();
     getReviewSourceMock.mockReset();
+    releaseReviewForRetryMock.mockReset();
+    failReviewMock.mockReset();
   });
 
   it('should claim a review and retrieve its source code', async () => {
@@ -127,8 +135,66 @@ describe('reviewWorker', () => {
   });
 
   it('should register completed, failed, and error event handlers', () => {
-    expect(registeredEvents).toEqual(
-      expect.arrayContaining(['completed', 'failed', 'error']),
+    expect(registeredEvents).toEqual(expect.arrayContaining(['completed', 'failed', 'error']));
+  });
+
+  it('should release the review to PENDING on a non-final failure attempt', async () => {
+    const failedJob = {
+      id: reviewId,
+      data: { reviewId },
+      attemptsMade: 1,
+      opts: { attempts: 3 },
+    };
+
+    releaseReviewForRetryMock.mockResolvedValue(undefined);
+
+    await failedHandlers[0](failedJob, new Error('Transient error'));
+
+    expect(releaseReviewForRetryMock).toHaveBeenCalledWith(reviewId);
+    expect(failReviewMock).not.toHaveBeenCalled();
+  });
+
+  it('should mark the review as FAILED on the final attempt', async () => {
+    const failedJob = {
+      id: reviewId,
+      data: { reviewId },
+      attemptsMade: 3,
+      opts: { attempts: 3 },
+    };
+
+    failReviewMock.mockResolvedValue(undefined);
+
+    await failedHandlers[0](failedJob, new Error('Persistent error'));
+
+    expect(failReviewMock).toHaveBeenCalledWith(
+      reviewId,
+      'INTERNAL_ERROR',
+      'All retry attempts exhausted',
     );
+    expect(releaseReviewForRetryMock).not.toHaveBeenCalled();
+  });
+
+  it('should do nothing when the failed event fires without a job reference', async () => {
+    await failedHandlers[0](undefined, new Error('Worker-level error'));
+
+    expect(releaseReviewForRetryMock).not.toHaveBeenCalled();
+    expect(failReviewMock).not.toHaveBeenCalled();
+  });
+
+  it('should not overwrite a completed or cancelled review on a stale failed event', async () => {
+    // releaseReviewForRetry silently swallows 409 — simulate that behaviour.
+    releaseReviewForRetryMock.mockResolvedValue(undefined);
+
+    const staleJob = {
+      id: reviewId,
+      data: { reviewId },
+      attemptsMade: 1,
+      opts: { attempts: 3 },
+    };
+
+    await failedHandlers[0](staleJob, new Error('Stale job error'));
+
+    expect(releaseReviewForRetryMock).toHaveBeenCalledWith(reviewId);
+    expect(failReviewMock).not.toHaveBeenCalled();
   });
 });
