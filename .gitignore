@@ -6,3 +6,5 @@ node_modules/
 .agents/
 .devin/
 dist/
+.env.*
+!.env.example

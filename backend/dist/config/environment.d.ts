@@ -16,6 +16,17 @@ declare const environmentSchema: z.ZodObject<{
     EMAIL_APP_PASSWORD: z.ZodString;
     EMAIL_FROM: z.ZodString;
     FRONTEND_URL: z.ZodString;
+    REDIS_HOST: z.ZodDefault<z.ZodString>;
+    REDIS_PORT: z.ZodDefault<z.ZodCoercedNumber<unknown>>;
+    AI_PROVIDER: z.ZodDefault<z.ZodEnum<{
+        mock: "mock";
+        openai: "openai";
+        gemini: "gemini";
+    }>>;
+    OPENAI_API_KEY: z.ZodOptional<z.ZodString>;
+    OPENAI_MODEL: z.ZodDefault<z.ZodString>;
+    GEMINI_API_KEY: z.ZodOptional<z.ZodString>;
+    GEMINI_MODEL: z.ZodDefault<z.ZodString>;
 }, z.core.$strip>;
 export type Environment = z.infer<typeof environmentSchema>;
 export declare const env: {
@@ -30,5 +41,12 @@ export declare const env: {
     EMAIL_APP_PASSWORD: string;
     EMAIL_FROM: string;
     FRONTEND_URL: string;
+    REDIS_HOST: string;
+    REDIS_PORT: number;
+    AI_PROVIDER: "mock" | "openai" | "gemini";
+    OPENAI_MODEL: string;
+    GEMINI_MODEL: string;
+    OPENAI_API_KEY?: string | undefined;
+    GEMINI_API_KEY?: string | undefined;
 };
 export {};
