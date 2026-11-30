@@ -7,7 +7,6 @@ const {
   workerConstructorCalls,
   workerProcessors,
   registeredEvents,
-  failedHandlers,
 } = vi.hoisted(() => ({
   claimReviewMock: vi.fn(),
   getReviewSourceMock: vi.fn(),
@@ -16,7 +15,6 @@ const {
   workerConstructorCalls: [] as Array<[string, unknown]>,
   workerProcessors: [] as Array<(job: unknown) => Promise<unknown>>,
   registeredEvents: [] as string[],
-  failedHandlers: [] as Array<(job: unknown, error: Error) => Promise<void>>,
 }));
 
 vi.mock('bullmq', () => ({
@@ -30,11 +28,8 @@ vi.mock('bullmq', () => ({
       workerProcessors.push(processor);
     }
 
-    on(event: string, callback: (...args: unknown[]) => void) {
+    on(event: string, _callback: (...args: unknown[]) => void) {
       registeredEvents.push(event);
-      if (event === 'failed') {
-        failedHandlers.push(callback as (job: unknown, error: Error) => Promise<void>);
-      }
       return this;
     }
   },
@@ -67,6 +62,8 @@ describe('reviewWorker', () => {
   const job = {
     id: reviewId,
     data: { reviewId },
+    attemptsMade: 0,
+    opts: { attempts: 3 },
   };
 
   beforeAll(async () => {
@@ -138,33 +135,39 @@ describe('reviewWorker', () => {
     expect(registeredEvents).toEqual(expect.arrayContaining(['completed', 'failed', 'error']));
   });
 
-  it('should release the review to PENDING on a non-final failure attempt', async () => {
-    const failedJob = {
+  it('should release the review to PENDING on a non-final processor failure', async () => {
+    const retryJob = {
       id: reviewId,
       data: { reviewId },
+      // attemptsMade is the count *before* this attempt; 1 of 3 means more remain.
       attemptsMade: 1,
       opts: { attempts: 3 },
     };
 
+    claimReviewMock.mockResolvedValue(true);
+    getReviewSourceMock.mockRejectedValue(new Error('Transient DB error'));
     releaseReviewForRetryMock.mockResolvedValue(undefined);
 
-    await failedHandlers[0](failedJob, new Error('Transient error'));
+    await expect(workerProcessors[0](retryJob)).rejects.toThrow('Transient DB error');
 
     expect(releaseReviewForRetryMock).toHaveBeenCalledWith(reviewId);
     expect(failReviewMock).not.toHaveBeenCalled();
   });
 
-  it('should mark the review as FAILED on the final attempt', async () => {
-    const failedJob = {
+  it('should mark the review as FAILED on the final processor attempt', async () => {
+    const finalJob = {
       id: reviewId,
       data: { reviewId },
-      attemptsMade: 3,
+      // attemptsMade + 1 === attempts means this is the last attempt.
+      attemptsMade: 2,
       opts: { attempts: 3 },
     };
 
+    claimReviewMock.mockResolvedValue(true);
+    getReviewSourceMock.mockRejectedValue(new Error('Persistent error'));
     failReviewMock.mockResolvedValue(undefined);
 
-    await failedHandlers[0](failedJob, new Error('Persistent error'));
+    await expect(workerProcessors[0](finalJob)).rejects.toThrow('Persistent error');
 
     expect(failReviewMock).toHaveBeenCalledWith(
       reviewId,
@@ -174,17 +177,25 @@ describe('reviewWorker', () => {
     expect(releaseReviewForRetryMock).not.toHaveBeenCalled();
   });
 
-  it('should do nothing when the failed event fires without a job reference', async () => {
-    await failedHandlers[0](undefined, new Error('Worker-level error'));
+  it('should not call status transitions when the review was not claimed', async () => {
+    const retryJob = {
+      id: reviewId,
+      data: { reviewId },
+      attemptsMade: 1,
+      opts: { attempts: 3 },
+    };
 
+    claimReviewMock.mockResolvedValue(false);
+
+    const result = await workerProcessors[0](retryJob);
+
+    expect(result).toEqual({ skipped: true, reviewId });
     expect(releaseReviewForRetryMock).not.toHaveBeenCalled();
     expect(failReviewMock).not.toHaveBeenCalled();
   });
 
-  it('should not overwrite a completed or cancelled review on a stale failed event', async () => {
-    // releaseReviewForRetry silently swallows 409 — simulate that behaviour.
-    releaseReviewForRetryMock.mockResolvedValue(undefined);
-
+  it('should not overwrite a completed or cancelled review on a stale processor error', async () => {
+    // releaseReviewForRetry silently swallows 409 for stale/already-transitioned reviews.
     const staleJob = {
       id: reviewId,
       data: { reviewId },
@@ -192,7 +203,11 @@ describe('reviewWorker', () => {
       opts: { attempts: 3 },
     };
 
-    await failedHandlers[0](staleJob, new Error('Stale job error'));
+    claimReviewMock.mockResolvedValue(true);
+    getReviewSourceMock.mockRejectedValue(new Error('Stale error'));
+    releaseReviewForRetryMock.mockResolvedValue(undefined);
+
+    await expect(workerProcessors[0](staleJob)).rejects.toThrow('Stale error');
 
     expect(releaseReviewForRetryMock).toHaveBeenCalledWith(reviewId);
     expect(failReviewMock).not.toHaveBeenCalled();
