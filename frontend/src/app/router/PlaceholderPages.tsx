@@ -10,10 +10,6 @@ export function ReviewsPage() {
   return <h1>Reviews</h1>
 }
 
-export function HistoryPage() {
-  return <h1>History</h1>
-}
-
 export function UsersPage() {
   return <h1>Users</h1>
 }

@@ -9,13 +9,13 @@ import { ChangeTemporaryPasswordPage } from '../../features/auth/pages/ChangeTem
 import { NewReviewPage } from '../../features/user/reviews/pages/NewReview/NewReview'
 import { DashboardPage } from '../../features/user/dashboard/pages/DashboardPage'
 import { ReviewDetailsPage } from '../../features/user/reviews/pages/ReviewDetails/ReviewDetailsPage'
+import { HistoryPage } from '../../features/user/reviews/pages/History/HistoryPage'
 import { SettingsPage } from '../../features/shared/settings/pages/SettingsPage'
 import { ProtectedRoute } from './ProtectedRoute'
 import { PublicLayout } from '../../components/layout/PublicLayout'
 import { RoleGuard } from './RoleGuard'
 import {
   AuditLogPage,
-  HistoryPage,
   NotFoundPage,
   ReviewsPage,
   UnauthorizedPage,

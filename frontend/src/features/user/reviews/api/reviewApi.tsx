@@ -81,10 +81,13 @@ export interface ReviewDetailResponse {
 
 export const reviewApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
-    getReviews: builder.query<ReviewsListResponse, { page?: number; limit?: number }>({
-      query: ({ page = 1, limit = 20 } = {}) => ({
+    getReviews: builder.query<
+      ReviewsListResponse,
+      { page?: number; limit?: number; status?: ReviewStatus }
+    >({
+      query: ({ page = 1, limit = 20, status } = {}) => ({
         url: '/reviews',
-        params: { page, limit },
+        params: { page, limit, ...(status ? { status } : {}) },
       }),
       providesTags: ['Review'],
     }),

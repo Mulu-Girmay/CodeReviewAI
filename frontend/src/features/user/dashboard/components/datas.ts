@@ -59,5 +59,5 @@ export function getReviewErrorMessage(error: unknown): string {
     if (message) return message
   }
 
-  return 'Unable to load your recent reviews. Please try again.'
+  return 'Unable to load reviews. Please try again.'
 }

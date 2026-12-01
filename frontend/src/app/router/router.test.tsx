@@ -106,8 +106,8 @@ describe('Application routes', () => {
 
   it.each([
     ['/new-review', 'New Code Review'],
-    ['/history', 'History'],
-  ])('renders the %s placeholder page', (path, title) => {
+    ['/history', 'Review history'],
+  ])('renders the %s page', (path, title) => {
     renderWithAuth(path, true)
 
     expect(screen.getByRole('heading', { name: title })).toBeInTheDocument()
