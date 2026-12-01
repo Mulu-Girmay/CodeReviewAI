@@ -6,6 +6,7 @@ import { VerificationPage } from '../../features/auth/pages/VerifcationPage'
 import { ForgotPasswordPage } from '../../features/auth/pages/ForgotPasswordPage'
 import { ResetPasswordPage } from '../../features/auth/pages/ResetPasswordPage'
 import { ChangeTemporaryPasswordPage } from '../../features/auth/pages/ChangeTemporaryPasswordPage'
+import { NewReviewPage } from '../../features/user/reviews/pages/NewReview/NewReview'
 import { ProtectedRoute } from './ProtectedRoute'
 import { PublicLayout } from '../../components/layout/PublicLayout'
 import { RoleGuard } from './RoleGuard'
@@ -13,7 +14,6 @@ import {
   AuditLogPage,
   DashboardPage,
   HistoryPage,
-  NewReviewPage,
   NotFoundPage,
   ReviewsPage,
   SettingsPage,

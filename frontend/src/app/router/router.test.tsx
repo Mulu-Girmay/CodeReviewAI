@@ -89,7 +89,7 @@ describe('Application routes', () => {
   })
 
   it.each([
-    ['/new-review', 'New Review'],
+    ['/new-review', 'New Code Review'],
     ['/history', 'History'],
   ])('renders the %s placeholder page', (path, title) => {
     renderWithAuth(path, true)

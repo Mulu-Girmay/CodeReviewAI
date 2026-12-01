@@ -14,10 +14,6 @@ export function ReviewsPage() {
   return <h1>Reviews</h1>
 }
 
-export function NewReviewPage() {
-  return <h1>New Review</h1>
-}
-
 export function HistoryPage() {
   return <h1>History</h1>
 }
