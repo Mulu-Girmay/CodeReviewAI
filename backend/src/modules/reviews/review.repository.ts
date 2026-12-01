@@ -243,11 +243,22 @@ export const findReviewForUser = async (reviewId: string, userId: string) => {
       programmingLanguage: true,
       status: true,
       lineCount: true,
+      attemptCount: true,
       summary: true,
+      provider: true,
+      model: true,
+      failureReason: true,
+      failureMessage: true,
       startedAt: true,
       finishedAt: true,
+      expiresAt: true,
       createdAt: true,
       updatedAt: true,
+      source: {
+        select: {
+          sourceCode: true,
+        },
+      },
       findings: {
         orderBy: { createdAt: 'asc' },
         select: {
@@ -262,6 +273,16 @@ export const findReviewForUser = async (reviewId: string, userId: string) => {
           locationUnverified: true,
           recommendation: true,
           suggestedCode: true,
+          createdAt: true,
+        },
+      },
+      statusHistory: {
+        orderBy: { createdAt: 'asc' },
+        select: {
+          id: true,
+          previousStatus: true,
+          newStatus: true,
+          reason: true,
           createdAt: true,
         },
       },

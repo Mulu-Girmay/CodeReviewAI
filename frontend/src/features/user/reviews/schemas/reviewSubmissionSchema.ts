@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { reviewLanguageValues } from '../../../shared/settings/reviewPreferences'
 
 export const MAX_SOURCE_CODE_BYTES = 1024 * 1024
 const MAX_FILE_NAME_LENGTH = 255
@@ -39,7 +40,7 @@ const fileNameSchema = z
   .refine((fileName) => !/[. ]$/u.test(fileName), 'File name cannot end with a dot or space')
 
 const commonReviewFields = {
-  programmingLanguage: z.enum(['JAVASCRIPT', 'TYPESCRIPT', 'PYTHON', 'JAVA', 'CSHARP', 'GO']),
+  programmingLanguage: z.enum(reviewLanguageValues),
   sourceCode: sourceCodeSchema,
 }
 

@@ -2,11 +2,27 @@ import { configureStore } from '@reduxjs/toolkit'
 import { Provider } from 'react-redux'
 import { render, screen } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import authReducer from '../../features/auth/store/authSlice'
 import uiReducer from '../store/uiSlice'
 import { routes } from './router'
+
+vi.mock('../../features/user/reviews/api/reviewApi', () => ({
+  useGetReviewsQuery: () => ({
+    data: {
+      message: 'Reviews retrieved successfully',
+      data: {
+        reviews: [],
+        pagination: { page: 1, limit: 20, total: 0, totalPages: 0 },
+      },
+    },
+    isLoading: false,
+    isError: false,
+    refetch: vi.fn(),
+  }),
+  useCreateReviewMutation: () => [vi.fn(), { isLoading: false }],
+}))
 
 function renderWithAuth(
   initialEntry: string,
@@ -85,7 +101,7 @@ describe('Application routes', () => {
   it('allows authenticated users to access the dashboard', () => {
     renderWithAuth('/dashboard', true)
 
-    expect(screen.getByRole('heading', { name: 'Dashboard' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Welcome back, Test' })).toBeInTheDocument()
   })
 
   it.each([

@@ -43,7 +43,7 @@ describe('ChangeTemporaryPasswordPage', () => {
     const user = userEvent.setup()
     renderPage()
 
-    await user.type(screen.getByLabelText('Temporary password'), 'TemporaryPassword123')
+    await user.type(screen.getByLabelText('Current password'), 'TemporaryPassword123')
     await user.type(screen.getByLabelText('New password'), 'PermanentPassword123')
     await user.type(screen.getByLabelText('Confirm new password'), 'PermanentPassword123')
     await user.click(screen.getByRole('button', { name: 'Change password' }))
@@ -60,7 +60,7 @@ describe('ChangeTemporaryPasswordPage', () => {
     const user = userEvent.setup()
     renderPage()
 
-    await user.type(screen.getByLabelText('Temporary password'), 'TemporaryPassword123')
+    await user.type(screen.getByLabelText('Current password'), 'TemporaryPassword123')
     await user.type(screen.getByLabelText('New password'), 'PermanentPassword123')
     await user.type(screen.getByLabelText('Confirm new password'), 'DifferentPassword123')
     await user.click(screen.getByRole('button', { name: 'Change password' }))

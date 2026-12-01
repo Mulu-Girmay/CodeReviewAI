@@ -2,6 +2,7 @@ import { useRef, useState, type ChangeEvent } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Code2, Trash2 } from 'lucide-react'
 import { useForm, useWatch } from 'react-hook-form'
+import { useNavigate } from 'react-router-dom'
 import { AppAlert } from '../../../../../components/ui/Alert/AppAlert'
 import { PageHeader } from '../../../../../components/layout/PageHeader/AppPageHeader'
 import { AppButton } from '../../../../../components/ui/Button/AppButton'
@@ -9,6 +10,10 @@ import { AppCard } from '../../../../../components/ui/Card/AppCard'
 import { AppSelect } from '../../../../../components/ui/Selector/AppSelector'
 import { AppTabs } from '../../../../../components/ui/Tabs/AppTabs'
 import type { TabItem } from '../../../../../components/ui/Tabs/types'
+import {
+  getDefaultReviewLanguage,
+  reviewLanguageOptions,
+} from '../../../../shared/settings/reviewPreferences'
 import { CodeEditor } from '../../components/CodeEditor'
 import { useCreateReviewMutation } from '../../api/reviewApi'
 import {
@@ -16,15 +21,6 @@ import {
   reviewSubmissionSchema,
   type ReviewSubmission,
 } from '../../schemas/reviewSubmissionSchema'
-
-const programmingLanguages = [
-  { value: 'JAVASCRIPT', label: 'JavaScript' },
-  { value: 'TYPESCRIPT', label: 'TypeScript' },
-  { value: 'PYTHON', label: 'Python' },
-  { value: 'JAVA', label: 'Java' },
-  { value: 'CSHARP', label: 'C#' },
-  { value: 'GO', label: 'Go' },
-]
 
 function getErrorMessage(error: unknown): string {
   if (
@@ -45,6 +41,7 @@ function getErrorMessage(error: unknown): string {
 
 export function NewReviewPage() {
   const [createReview, { isLoading }] = useCreateReviewMutation()
+  const navigate = useNavigate()
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [successMessage, setSuccessMessage] = useState<string | null>(null)
   const [selectedFileName, setSelectedFileName] = useState<string | null>(null)
@@ -62,7 +59,7 @@ export function NewReviewPage() {
     resolver: zodResolver(reviewSubmissionSchema),
     defaultValues: {
       inputType: 'PASTE',
-      programmingLanguage: 'TYPESCRIPT',
+      programmingLanguage: getDefaultReviewLanguage(),
       sourceCode: '',
     },
     mode: 'onBlur',
@@ -140,7 +137,7 @@ export function NewReviewPage() {
 
     try {
       const response = await createReview(values).unwrap()
-      setSuccessMessage(response.message)
+      navigate(`/reviews/${response.data.id}`)
     } catch (error: unknown) {
       setErrorMessage(getErrorMessage(error))
     }
@@ -182,7 +179,7 @@ export function NewReviewPage() {
               <span className="truncate">
                 {selectedFileName ??
                   `Source code · ${
-                    programmingLanguages.find(({ value }) => value === programmingLanguage)?.label
+                    reviewLanguageOptions.find(({ value }) => value === programmingLanguage)?.label
                   }`}
               </span>
             </div>
@@ -229,7 +226,7 @@ export function NewReviewPage() {
             {...programmingLanguageField}
             id="review-programming-language"
             label="Target language"
-            options={programmingLanguages}
+            options={reviewLanguageOptions}
             placeholder="Select a language"
             required
             error={errors.programmingLanguage?.message}

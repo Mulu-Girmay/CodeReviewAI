@@ -1,4 +1,4 @@
-import { createBrowserRouter } from 'react-router-dom'
+import { createBrowserRouter, Navigate } from 'react-router-dom'
 import { ProtectedLayout } from '../../components/layout/ProtectedLayout'
 import { LoginPage } from '../../features/auth/pages/LoginPage'
 import { RegistrationPage } from '../../features/auth/pages/RegistrationPage'
@@ -7,16 +7,17 @@ import { ForgotPasswordPage } from '../../features/auth/pages/ForgotPasswordPage
 import { ResetPasswordPage } from '../../features/auth/pages/ResetPasswordPage'
 import { ChangeTemporaryPasswordPage } from '../../features/auth/pages/ChangeTemporaryPasswordPage'
 import { NewReviewPage } from '../../features/user/reviews/pages/NewReview/NewReview'
+import { DashboardPage } from '../../features/user/dashboard/pages/DashboardPage'
+import { ReviewDetailsPage } from '../../features/user/reviews/pages/ReviewDetails/ReviewDetailsPage'
+import { SettingsPage } from '../../features/shared/settings/pages/SettingsPage'
 import { ProtectedRoute } from './ProtectedRoute'
 import { PublicLayout } from '../../components/layout/PublicLayout'
 import { RoleGuard } from './RoleGuard'
 import {
   AuditLogPage,
-  DashboardPage,
   HistoryPage,
   NotFoundPage,
   ReviewsPage,
-  SettingsPage,
   UnauthorizedPage,
   UsersPage,
 } from './PlaceholderPages'
@@ -74,12 +75,20 @@ export const routes = [
             element: <ReviewsPage />,
           },
           {
+            path: '/reviews/:reviewId',
+            element: <ReviewDetailsPage />,
+          },
+          {
             path: '/new-review',
             element: <NewReviewPage />,
           },
           {
             path: '/history',
             element: <HistoryPage />,
+          },
+          {
+            path: '/account',
+            element: <Navigate to="/settings" replace />,
           },
           {
             path: '/settings',

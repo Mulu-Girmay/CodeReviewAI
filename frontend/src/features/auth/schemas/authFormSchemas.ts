@@ -54,7 +54,7 @@ export const resetPasswordFormSchema = z
 
 export const changePasswordFormSchema = z
   .object({
-    currentPassword: z.string().min(1, 'Temporary password is required'),
+    currentPassword: z.string().min(1, 'Current password is required'),
     newPassword: passwordSchema,
     confirmation: z.string(),
   })

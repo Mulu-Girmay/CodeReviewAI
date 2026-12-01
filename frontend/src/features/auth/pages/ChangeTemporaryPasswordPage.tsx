@@ -98,7 +98,7 @@ export function ChangeTemporaryPasswordPage() {
             htmlFor="temporary-password"
             className="mb-1.5 block font-mono text-[10px] font-medium uppercase tracking-wider text-text-secondary"
           >
-            Temporary password
+            Current password
           </label>
           <AppInput
             {...temporaryPasswordField}

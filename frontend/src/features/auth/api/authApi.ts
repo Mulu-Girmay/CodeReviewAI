@@ -122,6 +122,15 @@ export const authApi = baseApi.injectEndpoints({
       query: () => '/users/me',
       providesTags: ['User'],
     }),
+
+    updateProfile: builder.mutation<ApiResponse<AuthUser>, { name: string }>({
+      query: (profile) => ({
+        url: '/users/me',
+        method: 'PATCH',
+        body: profile,
+      }),
+      invalidatesTags: ['User'],
+    }),
   }),
 })
 
@@ -136,4 +145,5 @@ export const {
   useRefreshTokensMutation,
   useLogoutMutation,
   useGetMeQuery,
+  useUpdateProfileMutation,
 } = authApi

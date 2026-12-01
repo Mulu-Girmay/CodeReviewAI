@@ -3,10 +3,11 @@ import type { TextareaHTMLAttributes } from 'react'
 
 interface CodeEditorProps extends Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'className'> {
   error?: string
+  className?: string
 }
 
 export const CodeEditor = forwardRef<HTMLTextAreaElement, CodeEditorProps>(function CodeEditor(
-  { error, onScroll, ...props },
+  { error, onScroll, className = '', ...props },
   ref,
 ) {
   const gutterRef = useRef<HTMLDivElement>(null)
@@ -36,7 +37,7 @@ export const CodeEditor = forwardRef<HTMLTextAreaElement, CodeEditorProps>(funct
             gutterRef.current?.scrollTo({ top: event.currentTarget.scrollTop })
             onScroll?.(event)
           }}
-          className="min-w-0 flex-1 resize-none overflow-auto bg-transparent px-3 py-3 font-mono text-xs leading-6 text-text-primary outline-none placeholder:text-text-secondary"
+          className={`min-w-0 flex-1 resize-none overflow-auto bg-transparent px-3 py-3 font-mono text-xs leading-6 text-text-primary outline-none placeholder:text-text-secondary ${className}`}
           aria-invalid={Boolean(error)}
           aria-describedby={error && props.id ? `${props.id}-error` : undefined}
         />

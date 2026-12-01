@@ -1,5 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { NewReviewPage } from './NewReview'
 
@@ -13,15 +14,28 @@ vi.mock('../../api/reviewApi', () => ({
 
 describe('NewReviewPage', () => {
   beforeEach(() => {
+    localStorage.removeItem('default-review-language')
     createReviewMock.mockReset()
     createReviewMock.mockReturnValue({
-      unwrap: () => Promise.resolve({ message: 'Review created successfully', data: {} }),
+      unwrap: () =>
+        Promise.resolve({ message: 'Review created successfully', data: { id: 'review-1' } }),
     })
   })
 
+  function renderPage() {
+    return render(
+      <MemoryRouter>
+        <Routes>
+          <Route path="*" element={<NewReviewPage />} />
+          <Route path="/reviews/:reviewId" element={<p>Review details</p>} />
+        </Routes>
+      </MemoryRouter>,
+    )
+  }
+
   it('shows source validation and does not submit empty code', async () => {
     const user = userEvent.setup()
-    render(<NewReviewPage />)
+    renderPage()
 
     await user.click(screen.getByRole('button', { name: 'Analyze code' }))
 
@@ -29,14 +43,21 @@ describe('NewReviewPage', () => {
     expect(createReviewMock).not.toHaveBeenCalled()
   })
 
+  it('uses the saved default review language', () => {
+    localStorage.setItem('default-review-language', 'PYTHON')
+    renderPage()
+
+    expect(screen.getByLabelText(/Target language/)).toHaveValue('PYTHON')
+  })
+
   it('submits valid pasted source code', async () => {
     const user = userEvent.setup()
-    render(<NewReviewPage />)
+    renderPage()
 
     await user.type(screen.getByRole('textbox', { name: 'Source code' }), 'const answer = 42;')
     await user.click(screen.getByRole('button', { name: 'Analyze code' }))
 
-    expect(await screen.findByText('Review created successfully')).toBeInTheDocument()
+    expect(await screen.findByText('Review details')).toBeInTheDocument()
     expect(createReviewMock).toHaveBeenCalledWith({
       inputType: 'PASTE',
       programmingLanguage: 'TYPESCRIPT',
@@ -46,7 +67,7 @@ describe('NewReviewPage', () => {
 
   it('reads and submits an uploaded source file', async () => {
     const user = userEvent.setup()
-    render(<NewReviewPage />)
+    renderPage()
 
     await user.click(screen.getByRole('tab', { name: 'Upload file' }))
     await user.upload(
@@ -58,7 +79,7 @@ describe('NewReviewPage', () => {
     })
     await user.click(screen.getByRole('button', { name: 'Analyze code' }))
 
-    expect(await screen.findByText('Review created successfully')).toBeInTheDocument()
+    expect(await screen.findByText('Review details')).toBeInTheDocument()
     expect(createReviewMock).toHaveBeenCalledWith({
       inputType: 'FILE_UPLOAD',
       fileName: 'main.py',

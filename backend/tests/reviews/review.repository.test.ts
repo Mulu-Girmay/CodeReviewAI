@@ -187,7 +187,7 @@ describe('createReviewRecord', () => {
     expect(prismaReviewCountMock).toHaveBeenCalledWith({ where: expectedWhere });
   });
 
-  it('retrieves one review using both review ID and owner ID without sensitive fields', async () => {
+  it('retrieves review details and source using both review ID and owner ID', async () => {
     const review = { id: 'review-123', findings: [] };
     prismaReviewFindFirstMock.mockResolvedValue(review);
 
@@ -205,11 +205,22 @@ describe('createReviewRecord', () => {
         programmingLanguage: true,
         status: true,
         lineCount: true,
+        attemptCount: true,
         summary: true,
+        provider: true,
+        model: true,
+        failureReason: true,
+        failureMessage: true,
         startedAt: true,
         finishedAt: true,
+        expiresAt: true,
         createdAt: true,
         updatedAt: true,
+        source: {
+          select: {
+            sourceCode: true,
+          },
+        },
         findings: {
           orderBy: { createdAt: 'asc' },
           select: {
@@ -224,6 +235,16 @@ describe('createReviewRecord', () => {
             locationUnverified: true,
             recommendation: true,
             suggestedCode: true,
+            createdAt: true,
+          },
+        },
+        statusHistory: {
+          orderBy: { createdAt: 'asc' },
+          select: {
+            id: true,
+            previousStatus: true,
+            newStatus: true,
+            reason: true,
             createdAt: true,
           },
         },
