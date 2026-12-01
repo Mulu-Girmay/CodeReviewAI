@@ -1,7 +1,7 @@
 import { createBrowserRouter } from 'react-router-dom'
-
+import { ProtectedLayout } from '../../components/layout/ProtectedLayout'
 import { ProtectedRoute } from './ProtectedRoute'
-
+import { PublicLayout } from '../../components/layout/PublicLayout'
 import {
   DashboardPage,
   LoginPage,
@@ -14,13 +14,19 @@ import {
 
 export const routes = [
   // Public routes
+  // Public routes
   {
-    path: '/login',
-    element: <LoginPage />,
-  },
-  {
-    path: '/register',
-    element: <RegisterPage />,
+    element: <PublicLayout />,
+    children: [
+      {
+        path: '/login',
+        element: <LoginPage />,
+      },
+      {
+        path: '/register',
+        element: <RegisterPage />,
+      },
+    ],
   },
   {
     path: '/unauthorized',
@@ -32,22 +38,26 @@ export const routes = [
     element: <ProtectedRoute />,
     children: [
       {
-        path: '/dashboard',
-        element: <DashboardPage />,
-      },
-      {
-        path: '/reviews',
-        element: <ReviewsPage />,
-      },
-      {
-        path: '/settings',
-        element: <SettingsPage />,
-      },
+        element: <ProtectedLayout />,
+        children: [
+          {
+            path: '/dashboard',
+            element: <DashboardPage />,
+          },
+          {
+            path: '/reviews',
+            element: <ReviewsPage />,
+          },
+          {
+            path: '/settings',
+            element: <SettingsPage />,
+          },
 
-      // Administrator-only routes will be added here later.
+          // Administrator-only routes will be added here later.
+        ],
+      },
     ],
   },
-
   // Fallback route
   {
     path: '*',

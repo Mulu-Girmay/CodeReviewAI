@@ -4,6 +4,7 @@ import { Provider } from 'react-redux'
 import { store } from '../store/store'
 import AuthProvider from './AuthProvider'
 import { ThemeProvider } from './ThemeProvider'
+import { ToastProvider } from '../../components/feedback/Toast/ToastContext'
 
 interface AppProvidersProps {
   children: ReactNode
@@ -12,8 +13,10 @@ interface AppProvidersProps {
 export function AppProviders({ children }: AppProvidersProps) {
   return (
     <Provider store={store}>
-      <ThemeProvider />
-      <AuthProvider>{children}</AuthProvider>
+      <ToastProvider>
+        <ThemeProvider />
+        <AuthProvider>{children}</AuthProvider>
+      </ToastProvider>
     </Provider>
   )
 }
