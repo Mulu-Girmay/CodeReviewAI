@@ -1,10 +1,13 @@
-import { useState, type FormEvent } from 'react'
+import { useState } from 'react'
+import { zodResolver } from '@hookform/resolvers/zod'
 import { ArrowRight } from 'lucide-react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { useForm } from 'react-hook-form'
 import { AppAlert } from '../../../components/ui/Alert/AppAlert'
 import { AppButton } from '../../../components/ui/Button/AppButton'
 import { AppInput } from '../../../components/ui/Input/AppInput'
 import { useLoginMutation } from '../api/authApi'
+import { loginFormSchema, type LoginFormValues } from '../schemas/authFormSchemas'
 
 function getLoginErrorMessage(error: unknown): string {
   if (
@@ -24,27 +27,37 @@ function getLoginErrorMessage(error: unknown): string {
 }
 
 export function LoginPage() {
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [login, { isLoading }] = useLoginMutation()
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<LoginFormValues>({
+    resolver: zodResolver(loginFormSchema),
+    defaultValues: { email: '', password: '' },
+    mode: 'onBlur',
+    reValidateMode: 'onChange',
+  })
   const navigate = useNavigate()
   const location = useLocation()
   const locationState = location.state as { from?: { pathname?: string }; message?: unknown } | null
   const successMessage = typeof locationState?.message === 'string' ? locationState.message : null
 
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
+  const onSubmit = async (values: LoginFormValues) => {
     setErrorMessage(null)
 
     try {
-      await login({ email: email.trim(), password }).unwrap()
+      await login(values).unwrap()
       const from = locationState?.from?.pathname || '/dashboard'
       navigate(from, { replace: true })
     } catch (error: unknown) {
       setErrorMessage(getLoginErrorMessage(error))
     }
   }
+
+  const emailField = register('email')
+  const passwordField = register('password')
 
   return (
     <>
@@ -55,7 +68,7 @@ export function LoginPage() {
 
       {successMessage && <AppAlert variant="success">{successMessage}</AppAlert>}
 
-      <form className="space-y-4" onSubmit={handleSubmit}>
+      <form className="space-y-4" onSubmit={handleSubmit(onSubmit)} noValidate>
         <div>
           <label
             htmlFor="login-email"
@@ -64,13 +77,17 @@ export function LoginPage() {
             Email
           </label>
           <AppInput
+            {...emailField}
             id="login-email"
-            name="email"
             type="email"
             autoComplete="email"
             required
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
+            maxLength={254}
+            onChange={(event) => {
+              void emailField.onChange(event)
+              setErrorMessage(null)
+            }}
+            error={errors.email?.message}
             className="h-10 rounded-md !border-transparent !bg-neutral-100 font-mono text-xs focus:border-border dark:!bg-neutral-800"
           />
         </div>
@@ -91,14 +108,17 @@ export function LoginPage() {
             </Link>
           </div>
           <AppInput
+            {...passwordField}
             id="login-password"
-            name="password"
             type="password"
-            autoComplete="current-password"
             required
+            maxLength={128}
             showPasswordToggle
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
+            onChange={(event) => {
+              void passwordField.onChange(event)
+              setErrorMessage(null)
+            }}
+            error={errors.password?.message}
             className="h-10 rounded-md !border-transparent !bg-neutral-100 font-mono text-xs focus:border-border dark:!bg-neutral-800"
           />
         </div>

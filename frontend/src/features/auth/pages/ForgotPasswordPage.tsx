@@ -1,10 +1,13 @@
-import { useState, type FormEvent } from 'react'
+import { useState } from 'react'
+import { zodResolver } from '@hookform/resolvers/zod'
 import { ArrowRight, Mail } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { useForm } from 'react-hook-form'
 import { AppAlert } from '../../../components/ui/Alert/AppAlert'
 import { AppButton } from '../../../components/ui/Button/AppButton'
 import { AppInput } from '../../../components/ui/Input/AppInput'
 import { useForgotPasswordMutation } from '../api/authApi'
+import { emailFormSchema, type EmailFormValues } from '../schemas/authFormSchemas'
 
 function getErrorMessage(error: unknown): string {
   if (
@@ -24,23 +27,33 @@ function getErrorMessage(error: unknown): string {
 }
 
 export function ForgotPasswordPage() {
-  const [email, setEmail] = useState('')
   const [message, setMessage] = useState<string | null>(null)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [forgotPassword, { isLoading }] = useForgotPasswordMutation()
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<EmailFormValues>({
+    resolver: zodResolver(emailFormSchema),
+    defaultValues: { email: '' },
+    mode: 'onBlur',
+    reValidateMode: 'onChange',
+  })
 
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
+  const onSubmit = async (values: EmailFormValues) => {
     setMessage(null)
     setErrorMessage(null)
 
     try {
-      const response = await forgotPassword({ email: email.trim() }).unwrap()
+      const response = await forgotPassword(values).unwrap()
       setMessage(response.message)
     } catch (error: unknown) {
       setErrorMessage(getErrorMessage(error))
     }
   }
+
+  const emailField = register('email')
 
   return (
     <>
@@ -54,7 +67,12 @@ export function ForgotPasswordPage() {
         </p>
       </div>
 
-      <form className="space-y-4" onSubmit={handleSubmit} aria-busy={isLoading}>
+      <form
+        className="space-y-4"
+        onSubmit={handleSubmit(onSubmit)}
+        aria-busy={isLoading}
+        noValidate
+      >
         <div>
           <label
             htmlFor="forgot-password-email"
@@ -63,18 +81,18 @@ export function ForgotPasswordPage() {
             Email
           </label>
           <AppInput
+            {...emailField}
             id="forgot-password-email"
-            name="email"
             type="email"
             autoComplete="email"
             required
             maxLength={254}
-            value={email}
             onChange={(event) => {
-              setEmail(event.target.value)
+              void emailField.onChange(event)
               setMessage(null)
               setErrorMessage(null)
             }}
+            error={errors.email?.message}
             className="h-10 rounded-md !border-transparent !bg-neutral-100 font-mono text-xs focus:border-border dark:!bg-neutral-800"
           />
         </div>

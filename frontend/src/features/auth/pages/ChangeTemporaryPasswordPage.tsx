@@ -1,6 +1,8 @@
-import { useState, type FormEvent } from 'react'
+import { useState } from 'react'
+import { zodResolver } from '@hookform/resolvers/zod'
 import { KeyRound } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
+import { useForm } from 'react-hook-form'
 import { useAppDispatch } from '../../../app/store/hooks'
 import { baseApi } from '../../../app/store/baseApi'
 import { AppAlert } from '../../../components/ui/Alert/AppAlert'
@@ -9,6 +11,7 @@ import { AppInput } from '../../../components/ui/Input/AppInput'
 import { clearCredentials } from '../store/authSlice'
 import { useChangePasswordMutation } from '../api/authApi'
 import { tokenStorage } from '../utils/tokenStorage'
+import { changePasswordFormSchema, type ChangePasswordFormValues } from '../schemas/authFormSchemas'
 
 function getErrorMessage(error: unknown): string {
   if (
@@ -28,27 +31,32 @@ function getErrorMessage(error: unknown): string {
 }
 
 export function ChangeTemporaryPasswordPage() {
-  const [temporaryPassword, setTemporaryPassword] = useState('')
-  const [newPassword, setNewPassword] = useState('')
-  const [confirmation, setConfirmation] = useState('')
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [changePassword, { isLoading }] = useChangePasswordMutation()
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<ChangePasswordFormValues>({
+    resolver: zodResolver(changePasswordFormSchema),
+    defaultValues: {
+      currentPassword: '',
+      newPassword: '',
+      confirmation: '',
+    },
+    mode: 'onBlur',
+    reValidateMode: 'onChange',
+  })
   const dispatch = useAppDispatch()
   const navigate = useNavigate()
 
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
+  const onSubmit = async (values: ChangePasswordFormValues) => {
     setErrorMessage(null)
-
-    if (newPassword !== confirmation) {
-      setErrorMessage('Passwords do not match.')
-      return
-    }
 
     try {
       await changePassword({
-        currentPassword: temporaryPassword,
-        newPassword,
+        currentPassword: values.currentPassword,
+        newPassword: values.newPassword,
       }).unwrap()
 
       tokenStorage.clearTokens()
@@ -63,6 +71,10 @@ export function ChangeTemporaryPasswordPage() {
     }
   }
 
+  const temporaryPasswordField = register('currentPassword')
+  const newPasswordField = register('newPassword')
+  const confirmationField = register('confirmation')
+
   return (
     <main className="mx-auto w-full max-w-md px-4 py-10">
       <div className="mb-6">
@@ -75,7 +87,12 @@ export function ChangeTemporaryPasswordPage() {
         </p>
       </div>
 
-      <form className="space-y-4" onSubmit={handleSubmit} aria-busy={isLoading}>
+      <form
+        className="space-y-4"
+        onSubmit={handleSubmit(onSubmit)}
+        aria-busy={isLoading}
+        noValidate
+      >
         <div>
           <label
             htmlFor="temporary-password"
@@ -84,14 +101,18 @@ export function ChangeTemporaryPasswordPage() {
             Temporary password
           </label>
           <AppInput
+            {...temporaryPasswordField}
             id="temporary-password"
             name="currentPassword"
             type="password"
             autoComplete="current-password"
             required
             showPasswordToggle
-            value={temporaryPassword}
-            onChange={(event) => setTemporaryPassword(event.target.value)}
+            onChange={(event) => {
+              void temporaryPasswordField.onChange(event)
+              setErrorMessage(null)
+            }}
+            error={errors.currentPassword?.message}
             className="h-10 rounded-md !border-transparent !bg-neutral-100 font-mono text-xs focus:border-border dark:!bg-neutral-800"
           />
         </div>
@@ -104,6 +125,7 @@ export function ChangeTemporaryPasswordPage() {
             New password
           </label>
           <AppInput
+            {...newPasswordField}
             id="new-password"
             name="newPassword"
             type="password"
@@ -112,8 +134,11 @@ export function ChangeTemporaryPasswordPage() {
             minLength={8}
             maxLength={128}
             showPasswordToggle
-            value={newPassword}
-            onChange={(event) => setNewPassword(event.target.value)}
+            onChange={(event) => {
+              void newPasswordField.onChange(event)
+              setErrorMessage(null)
+            }}
+            error={errors.newPassword?.message}
             className="h-10 rounded-md !border-transparent !bg-neutral-100 font-mono text-xs focus:border-border dark:!bg-neutral-800"
           />
         </div>
@@ -126,18 +151,17 @@ export function ChangeTemporaryPasswordPage() {
             Confirm new password
           </label>
           <AppInput
+            {...confirmationField}
             id="new-password-confirmation"
             name="confirmation"
             type="password"
             autoComplete="new-password"
             required
-            value={confirmation}
-            error={
-              confirmation.length > 0 && newPassword !== confirmation
-                ? 'Passwords do not match'
-                : undefined
-            }
-            onChange={(event) => setConfirmation(event.target.value)}
+            onChange={(event) => {
+              void confirmationField.onChange(event)
+              setErrorMessage(null)
+            }}
+            error={errors.confirmation?.message}
             className="h-10 rounded-md !border-transparent !bg-neutral-100 font-mono text-xs focus:border-border dark:!bg-neutral-800"
           />
         </div>

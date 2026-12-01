@@ -20,6 +20,23 @@ describe('RegistrationPage', () => {
     })
   })
 
+  it('shows Zod validation errors and does not submit incomplete registration data', async () => {
+    const user = userEvent.setup()
+    render(
+      <MemoryRouter initialEntries={['/register']}>
+        <Routes>
+          <Route path="/register" element={<RegistrationPage />} />
+          <Route path="/verify-email" element={<p>Verification page for your new account.</p>} />
+        </Routes>
+      </MemoryRouter>,
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Create account' }))
+
+    expect(await screen.findByText('Name must contain at least 2 characters.')).toBeInTheDocument()
+    expect(registerMock).not.toHaveBeenCalled()
+  })
+
   it('opens the email verification page after successful registration', async () => {
     const user = userEvent.setup()
     render(

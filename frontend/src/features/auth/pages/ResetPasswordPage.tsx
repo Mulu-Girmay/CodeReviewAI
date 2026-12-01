@@ -1,10 +1,13 @@
-import { useState, type FormEvent } from 'react'
+import { useState } from 'react'
+import { zodResolver } from '@hookform/resolvers/zod'
 import { ArrowRight, KeyRound } from 'lucide-react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { useForm, useWatch } from 'react-hook-form'
 import { AppAlert } from '../../../components/ui/Alert/AppAlert'
 import { AppButton } from '../../../components/ui/Button/AppButton'
 import { AppInput } from '../../../components/ui/Input/AppInput'
 import { useResetPasswordMutation } from '../api/authApi'
+import { resetPasswordFormSchema, type ResetPasswordFormValues } from '../schemas/authFormSchemas'
 
 function getErrorMessage(error: unknown): string {
   if (
@@ -25,19 +28,29 @@ function getErrorMessage(error: unknown): string {
 
 export function ResetPasswordPage() {
   const [searchParams] = useSearchParams()
-  const [password, setPassword] = useState('')
-  const [confirmation, setConfirmation] = useState('')
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [successMessage, setSuccessMessage] = useState<string | null>(null)
   const [resetPassword, { isLoading }] = useResetPasswordMutation()
+  const {
+    register,
+    handleSubmit,
+    control,
+    formState: { errors },
+  } = useForm<ResetPasswordFormValues>({
+    resolver: zodResolver(resetPasswordFormSchema),
+    defaultValues: { password: '', confirmation: '' },
+    mode: 'onBlur',
+    reValidateMode: 'onChange',
+  })
   const navigate = useNavigate()
   const token = searchParams.get('token')
 
+  const password = useWatch({ control, name: 'password' })
+  const confirmation = useWatch({ control, name: 'confirmation' })
   const passwordsMatch = confirmation.length > 0 && password === confirmation
   const passwordsMismatch = confirmation.length > 0 && !passwordsMatch
 
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
+  const onSubmit = async (values: ResetPasswordFormValues) => {
     setErrorMessage(null)
 
     if (!token) {
@@ -45,18 +58,16 @@ export function ResetPasswordPage() {
       return
     }
 
-    if (password !== confirmation) {
-      setErrorMessage('Passwords do not match.')
-      return
-    }
-
     try {
-      const response = await resetPassword({ token, password }).unwrap()
+      const response = await resetPassword({ token, password: values.password }).unwrap()
       setSuccessMessage(response.message)
     } catch (error: unknown) {
       setErrorMessage(getErrorMessage(error))
     }
   }
+
+  const passwordField = register('password')
+  const confirmationField = register('confirmation')
 
   return (
     <>
@@ -94,7 +105,12 @@ export function ResetPasswordPage() {
           </AppButton>
         </div>
       ) : (
-        <form className="space-y-4" onSubmit={handleSubmit} aria-busy={isLoading}>
+        <form
+          className="space-y-4"
+          onSubmit={handleSubmit(onSubmit)}
+          aria-busy={isLoading}
+          noValidate
+        >
           <div>
             <label
               htmlFor="reset-password"
@@ -103,19 +119,19 @@ export function ResetPasswordPage() {
               New password
             </label>
             <AppInput
+              {...passwordField}
               id="reset-password"
-              name="password"
               type="password"
               autoComplete="new-password"
               required
               minLength={8}
               maxLength={128}
               showPasswordToggle
-              value={password}
               onChange={(event) => {
-                setPassword(event.target.value)
+                void passwordField.onChange(event)
                 setErrorMessage(null)
               }}
+              error={errors.password?.message}
               className="h-10 rounded-md !border-transparent !bg-neutral-100 font-mono text-xs focus:border-border dark:!bg-neutral-800"
             />
           </div>
@@ -135,18 +151,17 @@ export function ResetPasswordPage() {
               )}
             </div>
             <AppInput
+              {...confirmationField}
               id="reset-password-confirmation"
-              name="confirmation"
               type="password"
               autoComplete="new-password"
               required
               showPasswordToggle
-              value={confirmation}
-              error={passwordsMismatch ? 'Passwords do not match' : undefined}
               onChange={(event) => {
-                setConfirmation(event.target.value)
+                void confirmationField.onChange(event)
                 setErrorMessage(null)
               }}
+              error={passwordsMismatch ? 'Passwords do not match.' : errors.confirmation?.message}
               className="h-10 rounded-md !border-transparent !bg-neutral-100 font-mono text-xs focus:border-border dark:!bg-neutral-800"
             />
           </div>

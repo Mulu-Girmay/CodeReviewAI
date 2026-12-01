@@ -1,11 +1,14 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { zodResolver } from '@hookform/resolvers/zod'
 import { ArrowRight, MailCheck } from 'lucide-react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { useForm, useWatch } from 'react-hook-form'
 import { AppAlert } from '../../../components/ui/Alert/AppAlert'
 import { AppButton } from '../../../components/ui/Button/AppButton'
 import { AppInput } from '../../../components/ui/Input/AppInput'
 import { AppSpinner } from '../../../components/feedback/Spinner/AppSpinner'
 import { useResendVerificationEmailMutation, useVerifyEmailMutation } from '../api/authApi'
+import { emailFormSchema, type EmailFormValues } from '../schemas/authFormSchemas'
 
 type VerificationState = 'pending' | 'verifying' | 'verified' | 'invalid'
 
@@ -32,7 +35,6 @@ export function VerificationPage() {
   const navigate = useNavigate()
   const token = searchParams.get('token')
   const locationState = location.state as { email?: string } | null
-  const [email, setEmail] = useState(locationState?.email ?? '')
   const [verificationState, setVerificationState] = useState<VerificationState>(
     token ? 'verifying' : 'pending',
   )
@@ -42,7 +44,19 @@ export function VerificationPage() {
   const [resendError, setResendError] = useState<string | null>(null)
   const [verifyEmail] = useVerifyEmailMutation()
   const [resendVerificationEmail, { isLoading: isResending }] = useResendVerificationEmailMutation()
+  const {
+    register,
+    handleSubmit,
+    control,
+    formState: { errors },
+  } = useForm<EmailFormValues>({
+    resolver: zodResolver(emailFormSchema),
+    defaultValues: { email: locationState?.email ?? '' },
+    mode: 'onBlur',
+    reValidateMode: 'onChange',
+  })
   const processedToken = useRef<string | null>(null)
+  const email = useWatch({ control, name: 'email' })
 
   useEffect(() => {
     if (!token || processedToken.current === token) return
@@ -65,18 +79,19 @@ export function VerificationPage() {
       })
   }, [token, verifyEmail])
 
-  const handleResend = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
+  const onResendSubmit = async (values: EmailFormValues) => {
     setResendError(null)
     setResendMessage(null)
 
     try {
-      const response = await resendVerificationEmail({ email: email.trim() }).unwrap()
+      const response = await resendVerificationEmail(values).unwrap()
       setResendMessage(response.message)
     } catch (error: unknown) {
       setResendError(getErrorMessage(error, 'Unable to send a verification email right now.'))
     }
   }
+
+  const emailField = register('email')
 
   return (
     <>
@@ -135,7 +150,7 @@ export function VerificationPage() {
             </AppAlert>
           )}
 
-          <form className="space-y-3" onSubmit={handleResend}>
+          <form className="space-y-3" onSubmit={handleSubmit(onResendSubmit)} noValidate>
             <div>
               <label
                 htmlFor="verification-email"
@@ -144,18 +159,18 @@ export function VerificationPage() {
                 Email address
               </label>
               <AppInput
+                {...emailField}
                 id="verification-email"
-                name="email"
                 type="email"
                 autoComplete="email"
                 required
                 maxLength={254}
-                value={email}
                 onChange={(event) => {
-                  setEmail(event.target.value)
+                  void emailField.onChange(event)
                   setResendMessage(null)
                   setResendError(null)
                 }}
+                error={errors.email?.message}
                 className="h-10 rounded-md !border-transparent !bg-neutral-100 font-mono text-xs focus:border-border dark:!bg-neutral-800"
               />
             </div>

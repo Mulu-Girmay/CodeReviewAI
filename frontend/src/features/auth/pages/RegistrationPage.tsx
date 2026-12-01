@@ -1,6 +1,8 @@
-import { useState, type FormEvent } from 'react'
+import { useState } from 'react'
+import { zodResolver } from '@hookform/resolvers/zod'
 import { ArrowRight, Check } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
+import { useForm, useWatch } from 'react-hook-form'
 import { AppAlert } from '../../../components/ui/Alert/AppAlert'
 import { Badge } from '../../../components/ui/Badge/AppBadge'
 import type { BadgeVariant } from '../../../components/ui/Badge/types'
@@ -9,6 +11,7 @@ import { AppCheckbox } from '../../../components/ui/Checkbox/AppCheckBox'
 import { AppInput } from '../../../components/ui/Input/AppInput'
 import { AppProgressBar } from '../../../components/feedback/ProgressBar/AppProgressBar'
 import { useRegisterMutation } from '../api/authApi'
+import { registrationFormSchema, type RegistrationFormValues } from '../schemas/authFormSchemas'
 
 const passwordRequirements = [
   { label: 'At least 8 characters', matches: (password: string) => password.length >= 8 },
@@ -38,15 +41,30 @@ function getRegistrationErrorMessage(error: unknown): string {
 }
 
 export function RegistrationPage() {
-  const [name, setName] = useState('')
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [confirmation, setConfirmation] = useState('')
-  const [consentGiven, setConsentGiven] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [register, { isLoading }] = useRegisterMutation()
   const navigate = useNavigate()
+  const {
+    register: registerField,
+    handleSubmit,
+    control,
+    formState: { errors },
+  } = useForm<RegistrationFormValues>({
+    resolver: zodResolver(registrationFormSchema),
+    defaultValues: {
+      name: '',
+      email: '',
+      password: '',
+      confirmation: '',
+      consentGiven: false,
+    },
+    mode: 'onBlur',
+    reValidateMode: 'onChange',
+  })
 
+  const password = useWatch({ control, name: 'password' })
+  const confirmation = useWatch({ control, name: 'confirmation' })
+  const consentGiven = useWatch({ control, name: 'consentGiven' })
   const strengthScore = passwordRequirements.filter(({ matches }) => matches(password)).length
   const strengthLabel =
     strengthScore <= 1
@@ -67,39 +85,26 @@ export function RegistrationPage() {
   const passwordsMatch = confirmation.length > 0 && password === confirmation
   const confirmationMismatch = confirmation.length > 0 && !passwordsMatch
 
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
+  const onSubmit = async (values: RegistrationFormValues) => {
     setErrorMessage(null)
-
-    const normalizedName = name.trim()
-    const normalizedEmail = email.trim()
-
-    if (normalizedName.length < 2) {
-      setErrorMessage('Name must contain at least 2 characters.')
-      return
-    }
-
-    if (!passwordsMatch) {
-      setErrorMessage('Passwords do not match.')
-      return
-    }
-
-    if (!consentGiven) {
-      setErrorMessage('Consent to AI processing is required to create an account.')
-      return
-    }
 
     try {
       await register({
-        name: normalizedName,
-        email: normalizedEmail,
-        password,
+        name: values.name,
+        email: values.email,
+        password: values.password,
       }).unwrap()
-      navigate('/verify-email', { state: { email: normalizedEmail } })
+      navigate('/verify-email', { state: { email: values.email } })
     } catch (error: unknown) {
       setErrorMessage(getRegistrationErrorMessage(error))
     }
   }
+
+  const nameField = registerField('name')
+  const emailField = registerField('email')
+  const passwordField = registerField('password')
+  const confirmationField = registerField('confirmation')
+  const consentField = registerField('consentGiven')
 
   return (
     <>
@@ -108,7 +113,12 @@ export function RegistrationPage() {
         <p className="mt-1 text-xs text-text-secondary">Sign up to your developer workspace</p>
       </div>
 
-      <form className="space-y-4" onSubmit={handleSubmit} aria-busy={isLoading}>
+      <form
+        className="space-y-4"
+        onSubmit={handleSubmit(onSubmit)}
+        aria-busy={isLoading}
+        noValidate
+      >
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
             <label
@@ -118,18 +128,18 @@ export function RegistrationPage() {
               Full name
             </label>
             <AppInput
+              {...nameField}
               id="register-name"
-              name="name"
               type="text"
               autoComplete="name"
               required
               minLength={2}
               maxLength={100}
-              value={name}
               onChange={(event) => {
-                setName(event.target.value)
+                void nameField.onChange(event)
                 setErrorMessage(null)
               }}
+              error={errors.name?.message}
               className="h-10 rounded-md !border-transparent !bg-neutral-100 font-mono text-xs focus:border-border dark:!bg-neutral-800"
             />
           </div>
@@ -142,17 +152,17 @@ export function RegistrationPage() {
               Email
             </label>
             <AppInput
+              {...emailField}
               id="register-email"
-              name="email"
               type="email"
               autoComplete="email"
               required
               maxLength={254}
-              value={email}
               onChange={(event) => {
-                setEmail(event.target.value)
+                void emailField.onChange(event)
                 setErrorMessage(null)
               }}
+              error={errors.email?.message}
               className="h-10 rounded-md !border-transparent !bg-neutral-100 font-mono text-xs focus:border-border dark:!bg-neutral-800"
             />
           </div>
@@ -173,19 +183,19 @@ export function RegistrationPage() {
             )}
           </div>
           <AppInput
+            {...passwordField}
             id="register-password"
-            name="password"
             type="password"
             autoComplete="new-password"
             required
             minLength={8}
             maxLength={128}
             showPasswordToggle
-            value={password}
             onChange={(event) => {
-              setPassword(event.target.value)
+              void passwordField.onChange(event)
               setErrorMessage(null)
             }}
+            error={errors.password?.message}
             className="h-10 rounded-md !border-transparent !bg-neutral-100 font-mono text-xs focus:border-border dark:!bg-neutral-800"
           />
           {password && (
@@ -238,29 +248,32 @@ export function RegistrationPage() {
             )}
           </div>
           <AppInput
+            {...confirmationField}
             id="register-confirmation"
-            name="confirmation"
             type="password"
             autoComplete="new-password"
             required
             showPasswordToggle
-            value={confirmation}
-            error={confirmationMismatch ? 'Passwords do not match' : undefined}
             onChange={(event) => {
-              setConfirmation(event.target.value)
+              void confirmationField.onChange(event)
               setErrorMessage(null)
             }}
+            error={confirmationMismatch ? 'Passwords do not match' : errors.confirmation?.message}
             className="h-10 rounded-md !border-transparent !bg-neutral-100 font-mono text-xs focus:border-border dark:!bg-neutral-800"
           />
         </div>
 
         <div className="rounded-lg border border-border bg-background p-3">
           <AppCheckbox
+            {...consentField}
             id="ai-processing-consent"
-            name="aiProcessingConsent"
             required
             checked={consentGiven}
-            onChange={(event) => setConsentGiven(event.target.checked)}
+            onChange={(event) => {
+              void consentField.onChange(event)
+              setErrorMessage(null)
+            }}
+            error={errors.consentGiven?.message}
             label="I consent to code submitted for review being processed by this workspace's configured AI provider."
             helperText="Submitted code may be sent to that provider to generate review feedback."
             className="mt-0.5"
