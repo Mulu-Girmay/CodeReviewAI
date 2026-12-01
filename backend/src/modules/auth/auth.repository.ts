@@ -13,6 +13,8 @@ export const createUser = async (
     passwordHash: string;
     verificationTokenHash: string;
     verificationTokenExpiresAt: Date;
+    role: 'DEVELOPER' | 'ADMINISTRATOR';
+    mustChangePassword: boolean;
   },
 ) => {
   return prisma.user.create({
@@ -20,8 +22,9 @@ export const createUser = async (
       name: input.name,
       email: input.email,
       passwordHash: input.passwordHash,
-      role: 'DEVELOPER',
+      role: input.role,
       status: 'PENDING_VERIFICATION',
+      mustChangePassword: input.mustChangePassword,
       emailVerificationTokenHash: input.verificationTokenHash,
       emailVerificationExpiresAt: input.verificationTokenExpiresAt,
     },
@@ -199,6 +202,7 @@ export const consumePasswordResetToken = async (
       },
       data: {
         passwordHash,
+        mustChangePassword: false,
         passwordResetTokenHash: null,
         passwordResetExpiresAt: null,
         authTokenVersion: {

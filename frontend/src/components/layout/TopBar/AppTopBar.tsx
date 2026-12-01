@@ -5,7 +5,7 @@ export function AppTopBar({ children, actions, className = '', ...props }: TopBa
     <header
       className={`
         flex h-16 shrink-0 items-center justify-between
-        border-b border-border bg-surface
+        bg-sidebar-background shadow-[0_4px_8px_-4px_rgba(0,0,0,0.16)]
         px-4 md:px-6
         ${className}
       `}

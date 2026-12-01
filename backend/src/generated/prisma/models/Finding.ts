@@ -646,10 +646,6 @@ export type NullableIntFieldUpdateOperationsInput = {
   divide?: number;
 };
 
-export type BoolFieldUpdateOperationsInput = {
-  set?: boolean;
-};
-
 export type FindingCreateWithoutReviewInput = {
   id?: string;
   category: $Enums.FindingCategory;

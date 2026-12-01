@@ -30,6 +30,8 @@ export function LoginPage() {
   const [login, { isLoading }] = useLoginMutation()
   const navigate = useNavigate()
   const location = useLocation()
+  const locationState = location.state as { from?: { pathname?: string }; message?: unknown } | null
+  const successMessage = typeof locationState?.message === 'string' ? locationState.message : null
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -37,7 +39,7 @@ export function LoginPage() {
 
     try {
       await login({ email: email.trim(), password }).unwrap()
-      const from = location.state?.from?.pathname || '/dashboard'
+      const from = locationState?.from?.pathname || '/dashboard'
       navigate(from, { replace: true })
     } catch (error: unknown) {
       setErrorMessage(getLoginErrorMessage(error))
@@ -50,6 +52,8 @@ export function LoginPage() {
         <h1 className="text-base font-semibold text-text-primary">Sign in</h1>
         <p className="mt-1 text-xs text-text-secondary">Sign in to your developer workspace</p>
       </div>
+
+      {successMessage && <AppAlert variant="success">{successMessage}</AppAlert>}
 
       <form className="space-y-4" onSubmit={handleSubmit}>
         <div>

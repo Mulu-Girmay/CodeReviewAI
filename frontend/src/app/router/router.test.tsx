@@ -5,12 +5,18 @@ import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
 
 import authReducer from '../../features/auth/store/authSlice'
+import uiReducer from '../store/uiSlice'
 import { routes } from './router'
 
-function renderWithAuth(initialEntry: string, isAuthenticated: boolean) {
+function renderWithAuth(
+  initialEntry: string,
+  isAuthenticated: boolean,
+  role: 'DEVELOPER' | 'ADMINISTRATOR' = 'DEVELOPER',
+) {
   const store = configureStore({
     reducer: {
       auth: authReducer,
+      ui: uiReducer,
     },
     preloadedState: {
       auth: {
@@ -19,7 +25,7 @@ function renderWithAuth(initialEntry: string, isAuthenticated: boolean) {
               id: '1',
               name: 'Test User',
               email: 'test@example.com',
-              role: 'DEVELOPER' as const,
+              role,
             }
           : null,
         isAuthenticated,
@@ -80,6 +86,30 @@ describe('Application routes', () => {
     renderWithAuth('/dashboard', true)
 
     expect(screen.getByRole('heading', { name: 'Dashboard' })).toBeInTheDocument()
+  })
+
+  it.each([
+    ['/new-review', 'New Review'],
+    ['/history', 'History'],
+  ])('renders the %s placeholder page', (path, title) => {
+    renderWithAuth(path, true)
+
+    expect(screen.getByRole('heading', { name: title })).toBeInTheDocument()
+  })
+
+  it.each([
+    ['/users', 'Users'],
+    ['/audit-log', 'Audit Log'],
+  ])('renders the administrator-only %s placeholder page', (path, title) => {
+    renderWithAuth(path, true, 'ADMINISTRATOR')
+
+    expect(screen.getByRole('heading', { name: title })).toBeInTheDocument()
+  })
+
+  it('prevents developers from accessing administrator-only placeholder pages', () => {
+    renderWithAuth('/users', true)
+
+    expect(screen.getByRole('heading', { name: 'Unauthorized' })).toBeInTheDocument()
   })
 
   it('redirects unauthenticated users to login', () => {

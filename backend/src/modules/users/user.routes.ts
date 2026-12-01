@@ -1,9 +1,11 @@
 import { Router } from 'express';
 import { authenticate } from '../../middleware/authenticate.js';
 import { authorize } from '../../middleware/authorize.js';
+import { requirePasswordChangeComplete } from '../../middleware/requirePasswordChangeComplete.js';
 import { validateRequest } from '../../middleware/validateRequest.js';
 import {
   changePasswordController,
+  createUserController,
   deleteUserController,
   getProfileController,
   getUserController,
@@ -13,6 +15,7 @@ import {
 } from './user.controller.js';
 import {
   changePasswordSchema,
+  createUserSchema,
   listUsersQuerySchema,
   updateProfileSchema,
   updateUserStatusSchema,
@@ -27,6 +30,7 @@ userRouter.get('/me', authenticate, getProfileController);
 userRouter.patch(
   '/me',
   authenticate,
+  requirePasswordChangeComplete,
   validateRequest(updateProfileSchema),
   updateProfileController,
 );
@@ -39,9 +43,19 @@ userRouter.patch(
 );
 
 // Admin routes
+userRouter.post(
+  '/',
+  authenticate,
+  requirePasswordChangeComplete,
+  authorize('ADMINISTRATOR'),
+  validateRequest(createUserSchema),
+  createUserController,
+);
+
 userRouter.get(
   '/',
   authenticate,
+  requirePasswordChangeComplete,
   authorize('ADMINISTRATOR'),
   validateRequest(listUsersQuerySchema, 'query'),
   listUsersController,
@@ -50,6 +64,7 @@ userRouter.get(
 userRouter.get(
   '/:userId',
   authenticate,
+  requirePasswordChangeComplete,
   authorize('ADMINISTRATOR'),
   validateRequest(userIdParamsSchema, 'params'),
   getUserController,
@@ -58,6 +73,7 @@ userRouter.get(
 userRouter.patch(
   '/:userId',
   authenticate,
+  requirePasswordChangeComplete,
   authorize('ADMINISTRATOR'),
   validateRequest(userIdParamsSchema, 'params'),
   validateRequest(updateProfileSchema),
@@ -67,6 +83,7 @@ userRouter.patch(
 userRouter.patch(
   '/:userId/status',
   authenticate,
+  requirePasswordChangeComplete,
   authorize('ADMINISTRATOR'),
   validateRequest(userIdParamsSchema, 'params'),
   validateRequest(updateUserStatusSchema),
@@ -76,6 +93,7 @@ userRouter.patch(
 userRouter.delete(
   '/:userId',
   authenticate,
+  requirePasswordChangeComplete,
   authorize('ADMINISTRATOR'),
   validateRequest(userIdParamsSchema, 'params'),
   deleteUserController,

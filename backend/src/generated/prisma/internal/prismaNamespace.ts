@@ -1148,6 +1148,7 @@ export const UserScalarFieldEnum = {
   passwordHash: 'passwordHash',
   role: 'role',
   status: 'status',
+  mustChangePassword: 'mustChangePassword',
   emailVerifiedAt: 'emailVerifiedAt',
   emailVerificationTokenHash: 'emailVerificationTokenHash',
   emailVerificationExpiresAt: 'emailVerificationExpiresAt',
@@ -1375,6 +1376,11 @@ export type ListEnumUserStatusFieldRefInput<$PrismaModel> = FieldRefInputType<
 >;
 
 /**
+ * Reference to a field of type 'Boolean'
+ */
+export type BooleanFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Boolean'>;
+
+/**
  * Reference to a field of type 'DateTime'
  */
 export type DateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DateTime'>;
@@ -1486,11 +1492,6 @@ export type ListEnumFindingSeverityFieldRefInput<$PrismaModel> = FieldRefInputTy
   $PrismaModel,
   'FindingSeverity[]'
 >;
-
-/**
- * Reference to a field of type 'Boolean'
- */
-export type BooleanFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Boolean'>;
 
 /**
  * Reference to a field of type 'ProviderRequestStatus'

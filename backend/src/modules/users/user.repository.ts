@@ -9,6 +9,7 @@ const userPublicSelect = {
   email: true,
   role: true,
   status: true,
+  mustChangePassword: true,
   createdAt: true,
   updatedAt: true,
   lastLoginAt: true,
@@ -48,7 +49,11 @@ export const updateUserPassword = (userId: string, passwordHash: string) =>
   prisma.$transaction(async (tx) => {
     await tx.user.update({
       where: { id: userId },
-      data: { passwordHash, authTokenVersion: { increment: 1 } },
+      data: {
+        passwordHash,
+        mustChangePassword: false,
+        authTokenVersion: { increment: 1 },
+      },
     });
     await tx.refreshToken.updateMany({
       where: { userId, revokedAt: null },

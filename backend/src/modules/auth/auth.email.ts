@@ -1,11 +1,15 @@
-export const createVerificationEmail = (verificationUrl: string) => {
+export const createVerificationEmail = (verificationUrl: string, mustChangePassword = false) => {
+  const accountInstructions = mustChangePassword
+    ? 'After verifying, sign in with the temporary password and choose a new password before accessing your workspace.'
+    : 'Thank you for creating an account.';
+
   return {
     subject: 'Verify your email address',
     html: `
       <div>
         <h2>Welcome to AI Code Review Assistant!</h2>
 
-        <p>Thank you for creating an account.</p>
+        <p>${accountInstructions}</p>
 
         <p>Please verify your email address by clicking the button below:</p>
 
@@ -20,6 +24,8 @@ export const createVerificationEmail = (verificationUrl: string) => {
     `,
     text: `
       Welcome to AI Code Review Assistant!
+
+      ${accountInstructions}
 
       Please verify your email address using this link:
 

@@ -2,6 +2,7 @@ import type { RequestHandler } from 'express';
 import { AppError } from '../../common/errors/app-error.js';
 import {
   changePassword,
+  createUserByAdministrator,
   deleteUser,
   getProfile,
   getUserById,
@@ -11,10 +12,21 @@ import {
 } from './user.service.js';
 import type {
   ChangePasswordInput,
+  CreateUserInput,
   ListUsersQuery,
   UpdateProfileInput,
   UpdateUserStatusInput,
 } from './user.validation.js';
+
+export const createUserController: RequestHandler = async (req, res, next) => {
+  try {
+    if (!req.user) throw new AppError('Authentication required', 401);
+    const data = await createUserByAdministrator(req.user, req.body as CreateUserInput, req.ip);
+    res.status(201).json({ message: 'User created; verification email sent', data });
+  } catch (error) {
+    next(error);
+  }
+};
 
 export const getProfileController: RequestHandler = async (req, res, next) => {
   try {

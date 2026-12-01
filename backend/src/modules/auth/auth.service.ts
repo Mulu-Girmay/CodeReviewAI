@@ -11,6 +11,7 @@ import {
   updatePasswordResetToken,
 } from './auth.repository.js';
 import { generateAccessToken, generateRefreshToken } from './auth.token.js';
+import type { UserRole } from './auth.token.js';
 import { hashRefreshToken } from './auth.crypto.js';
 import { createRefreshToken } from './auth.repository.js';
 import { verifyRefreshToken } from './auth.token.js';
@@ -50,7 +51,10 @@ const getDummyPasswordHash = (): Promise<string> => {
   return dummyPasswordHashPromise;
 };
 
-export const registerUser = async (input: RegisterInput) => {
+const registerAccount = async (
+  input: RegisterInput,
+  options: { role: UserRole; mustChangePassword: boolean },
+) => {
   const normalizedEmail = input.email.trim().toLowerCase();
 
   const existingUser = await findUserByEmail(normalizedEmail);
@@ -78,6 +82,8 @@ export const registerUser = async (input: RegisterInput) => {
       passwordHash,
       verificationTokenHash,
       verificationTokenExpiresAt,
+      role: options.role,
+      mustChangePassword: options.mustChangePassword,
     });
 
     // Construct frontend verification URL
@@ -85,7 +91,10 @@ export const registerUser = async (input: RegisterInput) => {
     verificationUrl.searchParams.set('token', verificationToken);
 
     // Prepare email
-    const emailContent = createVerificationEmail(verificationUrl.toString());
+    const emailContent = createVerificationEmail(
+      verificationUrl.toString(),
+      options.mustChangePassword,
+    );
 
     // Send verification email
     await emailService.sendEmail({
@@ -100,7 +109,9 @@ export const registerUser = async (input: RegisterInput) => {
       role: user.role,
       status: user.status,
       createdAt: user.createdAt,
-      message: 'Registration successful. Please check your email to verify your account.',
+      message: options.mustChangePassword
+        ? 'Account created. Verify your email, then use the temporary password to set a new password.'
+        : 'Registration successful. Please check your email to verify your account.',
     };
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
@@ -110,6 +121,13 @@ export const registerUser = async (input: RegisterInput) => {
     throw error;
   }
 };
+
+export const registerUser = (input: RegisterInput) =>
+  registerAccount(input, { role: 'DEVELOPER', mustChangePassword: false });
+
+export const registerUserByAdministrator = (input: RegisterInput & { role: UserRole }) =>
+  registerAccount(input, { role: input.role, mustChangePassword: true });
+
 export const loginUser = async (input: LoginInput) => {
   const normalizedEmail = input.email.trim().toLowerCase();
 
@@ -144,6 +162,7 @@ export const loginUser = async (input: LoginInput) => {
       name: user.name,
       email: user.email,
       role: user.role,
+      mustChangePassword: user.mustChangePassword,
     },
     tokens: {
       accessToken,
@@ -260,7 +279,9 @@ export const verifyEmail = async (token: string) => {
   }
 
   return {
-    message: 'Email verified successfully',
+    message: user.mustChangePassword
+      ? 'Email verified. Sign in with your temporary password to set a new password before continuing.'
+      : 'Email verified successfully',
   };
 };
 export const resendVerificationEmail = async (email: string) => {

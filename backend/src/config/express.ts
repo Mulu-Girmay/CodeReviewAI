@@ -1,5 +1,6 @@
 import express, { type Express } from 'express';
 
+import { env } from './environment.js';
 import { requestLogger } from '../middleware/requestLogger.js';
 
 export const createExpressApp = (): Express => {
@@ -7,6 +8,34 @@ export const createExpressApp = (): Express => {
 
   // Log incoming HTTP requests.
   app.use(requestLogger);
+
+  const frontendUrl = new URL(env.FRONTEND_URL);
+  const allowedOrigins = new Set([frontendUrl.origin]);
+
+  if (env.NODE_ENV !== 'production' && ['localhost', '127.0.0.1'].includes(frontendUrl.hostname)) {
+    frontendUrl.hostname = frontendUrl.hostname === 'localhost' ? '127.0.0.1' : 'localhost';
+    allowedOrigins.add(frontendUrl.origin);
+  }
+
+  app.use((req, res, next) => {
+    const origin = req.get('Origin');
+
+    if (origin) {
+      res.vary('Origin');
+
+      if (allowedOrigins.has(origin)) {
+        res.setHeader('Access-Control-Allow-Origin', origin);
+        res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
+        res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type');
+      }
+    }
+
+    if (req.method === 'OPTIONS') {
+      return res.sendStatus(204);
+    }
+
+    return next();
+  });
 
   // Allow JSON encoding overhead beyond the review source-code limit.
   app.use('/api/reviews', express.json({ limit: '2mb' }));

@@ -92,6 +92,7 @@ model User {
   passwordHash               String     @db.VarChar(255)
   role                       UserRole   @default(DEVELOPER)
   status                     UserStatus @default(PENDING_VERIFICATION)
+  mustChangePassword         Boolean    @default(false)
   emailVerifiedAt            DateTime?  @db.Timestamptz(6)
   emailVerificationTokenHash String?    @db.VarChar(255)
   emailVerificationExpiresAt DateTime?  @db.Timestamptz(6)

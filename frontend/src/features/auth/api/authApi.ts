@@ -2,6 +2,7 @@ import { baseApi } from '../../../app/store/baseApi'
 import type {
   ApiResponse,
   AuthUser,
+  ChangePasswordRequest,
   LoginRequest,
   LoginResponse,
   MessageResponse,
@@ -74,6 +75,14 @@ export const authApi = baseApi.injectEndpoints({
       }),
     }),
 
+    changePassword: builder.mutation<ApiResponse<null>, ChangePasswordRequest>({
+      query: (credentials) => ({
+        url: '/users/me/password',
+        method: 'PATCH',
+        body: credentials,
+      }),
+    }),
+
     refreshTokens: builder.mutation<ApiResponse<RefreshResponse>, RefreshRequest>({
       query: (credentials) => ({
         url: '/auth/refresh',
@@ -123,6 +132,7 @@ export const {
   useResendVerificationEmailMutation,
   useForgotPasswordMutation,
   useResetPasswordMutation,
+  useChangePasswordMutation,
   useRefreshTokensMutation,
   useLogoutMutation,
   useGetMeQuery,

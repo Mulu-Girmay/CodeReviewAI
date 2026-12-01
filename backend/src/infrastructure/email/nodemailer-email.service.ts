@@ -3,6 +3,8 @@ import type { EmailService, EmailMessage } from './email.interface.js';
 import { env } from '../../config/environment.js';
 import logger from '../logger/winston.js';
 
+export const normalizeGmailAppPassword = (password: string): string => password.replace(/\s/g, '');
+
 export class NodemailerEmailService implements EmailService {
   private transporter = nodemailer.createTransport({
     host: 'smtp.gmail.com',
@@ -10,7 +12,7 @@ export class NodemailerEmailService implements EmailService {
     secure: true,
     auth: {
       user: env.EMAIL_USER,
-      pass: env.EMAIL_APP_PASSWORD,
+      pass: normalizeGmailAppPassword(env.EMAIL_APP_PASSWORD),
     },
   });
 
@@ -30,7 +32,7 @@ export class NodemailerEmailService implements EmailService {
 
   async sendEmail(message: EmailMessage): Promise<void> {
     try {
-      await this.transporter.sendMail({
+      const info = await this.transporter.sendMail({
         from: env.EMAIL_FROM,
         to: message.to,
         subject: message.subject,
@@ -38,9 +40,15 @@ export class NodemailerEmailService implements EmailService {
         text: message.text,
       });
 
-      logger.info('Email sent successfully', {
-        recipient: message.to,
+      if (info.accepted.length === 0 || info.rejected.length > 0) {
+        throw new Error('SMTP server did not accept the email recipient');
+      }
+
+      logger.info('Email accepted by SMTP server', {
+        messageId: info.messageId,
         subject: message.subject,
+        acceptedRecipients: info.accepted.length,
+        rejectedRecipients: info.rejected.length,
       });
     } catch (error) {
       logger.error('Failed to send email', {

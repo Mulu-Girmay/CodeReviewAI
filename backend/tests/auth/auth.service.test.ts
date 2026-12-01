@@ -14,7 +14,11 @@ vi.mock('../../src/modules/auth/auth.repository.js', () => ({
   createRefreshToken: createRefreshTokenMock,
 }));
 
-import { loginUser, registerUser } from '../../src/modules/auth/auth.service.js';
+import {
+  loginUser,
+  registerUser,
+  registerUserByAdministrator,
+} from '../../src/modules/auth/auth.service.js';
 
 const registrationInput = {
   name: 'Mulu',
@@ -78,6 +82,20 @@ describe('Auth Service - registerUser', () => {
     expect(await argon2.verify(passwordHash, registrationInput.password)).toBe(true);
   });
 
+  it('creates administrator-invited users with the selected role and forced password change', async () => {
+    await registerUserByAdministrator({
+      ...registrationInput,
+      role: 'ADMINISTRATOR',
+    });
+
+    expect(createUserMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        role: 'ADMINISTRATOR',
+        mustChangePassword: true,
+      }),
+    );
+  });
+
   it('should reject an already registered email', async () => {
     findUserByEmailMock.mockResolvedValue(mockUser);
 
@@ -116,6 +134,7 @@ describe('loginUser', async () => {
   const activeUser = {
     ...mockUser,
     status: 'ACTIVE',
+    mustChangePassword: true,
     passwordHash: await argon2.hash('StrongPassword123'),
   };
 
@@ -128,6 +147,7 @@ describe('loginUser', async () => {
     });
 
     expect(result.user.id).toBe(activeUser.id);
+    expect(result.user.mustChangePassword).toBe(true);
     expect(result.tokens.accessToken).toBeDefined();
     expect(result.tokens.refreshToken).toBeDefined();
   });

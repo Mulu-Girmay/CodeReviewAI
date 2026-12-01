@@ -13,6 +13,7 @@
 
   --color-text-primary: #3a2518;
   --color-text-secondary: #75675d;
+  --color-sidebar-background: #fcf9f5;
 
   --color-border: #e8ded4;
 
@@ -43,7 +44,7 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 .dark {
-  --color-background: #151515;
+  --color-background: #000000;
   --color-surface: #202020;
   --color-surface-elevated: #292929;
 
@@ -52,6 +53,8 @@
 
   --color-text-primary: #ffe7d0;
   --color-text-secondary: #b7aa9d;
+
+  --color-sidebar-background: #151515;
 
   --color-border: #393939;
 

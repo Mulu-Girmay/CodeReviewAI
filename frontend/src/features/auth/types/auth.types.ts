@@ -7,6 +7,7 @@ export interface AuthUser {
   name: string
   email: string
   role: UserRole
+  mustChangePassword?: boolean
   status?: UserStatus
   createdAt?: string
   lastLoginAt?: string | null
@@ -30,6 +31,11 @@ export interface LoginRequest {
 export interface ResetPasswordRequest {
   token: string
   password: string
+}
+
+export interface ChangePasswordRequest {
+  currentPassword: string
+  newPassword: string
 }
 
 export interface LoginResponse {

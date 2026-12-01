@@ -26,7 +26,7 @@ export function AppShell({ children, onLogout }: AppShellProps) {
             }
           />
 
-          <main className="flex-1 p-4 pb-24 md:p-6">{children}</main>
+          <main className="flex-1 p-4 pb-24 md:p-6 ">{children}</main>
 
           <AppBottomTabBar isAdmin={isAdmin} />
         </div>

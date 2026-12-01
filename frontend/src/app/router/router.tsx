@@ -5,14 +5,20 @@ import { RegistrationPage } from '../../features/auth/pages/RegistrationPage'
 import { VerificationPage } from '../../features/auth/pages/VerifcationPage'
 import { ForgotPasswordPage } from '../../features/auth/pages/ForgotPasswordPage'
 import { ResetPasswordPage } from '../../features/auth/pages/ResetPasswordPage'
+import { ChangeTemporaryPasswordPage } from '../../features/auth/pages/ChangeTemporaryPasswordPage'
 import { ProtectedRoute } from './ProtectedRoute'
 import { PublicLayout } from '../../components/layout/PublicLayout'
+import { RoleGuard } from './RoleGuard'
 import {
+  AuditLogPage,
   DashboardPage,
+  HistoryPage,
+  NewReviewPage,
   NotFoundPage,
   ReviewsPage,
   SettingsPage,
   UnauthorizedPage,
+  UsersPage,
 } from './PlaceholderPages'
 
 export const routes = [
@@ -53,6 +59,10 @@ export const routes = [
     element: <ProtectedRoute />,
     children: [
       {
+        path: '/change-password',
+        element: <ChangeTemporaryPasswordPage />,
+      },
+      {
         element: <ProtectedLayout />,
         children: [
           {
@@ -64,11 +74,30 @@ export const routes = [
             element: <ReviewsPage />,
           },
           {
+            path: '/new-review',
+            element: <NewReviewPage />,
+          },
+          {
+            path: '/history',
+            element: <HistoryPage />,
+          },
+          {
             path: '/settings',
             element: <SettingsPage />,
           },
-
-          // Administrator-only routes will be added here later.
+          {
+            element: <RoleGuard allowedRoles={['ADMINISTRATOR']} />,
+            children: [
+              {
+                path: '/users',
+                element: <UsersPage />,
+              },
+              {
+                path: '/audit-log',
+                element: <AuditLogPage />,
+              },
+            ],
+          },
         ],
       },
     ],

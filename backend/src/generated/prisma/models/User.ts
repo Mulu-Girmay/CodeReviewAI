@@ -42,6 +42,7 @@ export type UserMinAggregateOutputType = {
   passwordHash: string | null;
   role: $Enums.UserRole | null;
   status: $Enums.UserStatus | null;
+  mustChangePassword: boolean | null;
   emailVerifiedAt: Date | null;
   emailVerificationTokenHash: string | null;
   emailVerificationExpiresAt: Date | null;
@@ -64,6 +65,7 @@ export type UserMaxAggregateOutputType = {
   passwordHash: string | null;
   role: $Enums.UserRole | null;
   status: $Enums.UserStatus | null;
+  mustChangePassword: boolean | null;
   emailVerifiedAt: Date | null;
   emailVerificationTokenHash: string | null;
   emailVerificationExpiresAt: Date | null;
@@ -86,6 +88,7 @@ export type UserCountAggregateOutputType = {
   passwordHash: number;
   role: number;
   status: number;
+  mustChangePassword: number;
   emailVerifiedAt: number;
   emailVerificationTokenHash: number;
   emailVerificationExpiresAt: number;
@@ -119,6 +122,7 @@ export type UserMinAggregateInputType = {
   passwordHash?: true;
   role?: true;
   status?: true;
+  mustChangePassword?: true;
   emailVerifiedAt?: true;
   emailVerificationTokenHash?: true;
   emailVerificationExpiresAt?: true;
@@ -141,6 +145,7 @@ export type UserMaxAggregateInputType = {
   passwordHash?: true;
   role?: true;
   status?: true;
+  mustChangePassword?: true;
   emailVerifiedAt?: true;
   emailVerificationTokenHash?: true;
   emailVerificationExpiresAt?: true;
@@ -163,6 +168,7 @@ export type UserCountAggregateInputType = {
   passwordHash?: true;
   role?: true;
   status?: true;
+  mustChangePassword?: true;
   emailVerifiedAt?: true;
   emailVerificationTokenHash?: true;
   emailVerificationExpiresAt?: true;
@@ -273,6 +279,7 @@ export type UserGroupByOutputType = {
   passwordHash: string;
   role: $Enums.UserRole;
   status: $Enums.UserStatus;
+  mustChangePassword: boolean;
   emailVerifiedAt: Date | null;
   emailVerificationTokenHash: string | null;
   emailVerificationExpiresAt: Date | null;
@@ -315,6 +322,7 @@ export type UserWhereInput = {
   passwordHash?: Prisma.StringFilter<'User'> | string;
   role?: Prisma.EnumUserRoleFilter<'User'> | $Enums.UserRole;
   status?: Prisma.EnumUserStatusFilter<'User'> | $Enums.UserStatus;
+  mustChangePassword?: Prisma.BoolFilter<'User'> | boolean;
   emailVerifiedAt?: Prisma.DateTimeNullableFilter<'User'> | Date | string | null;
   emailVerificationTokenHash?: Prisma.StringNullableFilter<'User'> | string | null;
   emailVerificationExpiresAt?: Prisma.DateTimeNullableFilter<'User'> | Date | string | null;
@@ -341,6 +349,7 @@ export type UserOrderByWithRelationInput = {
   passwordHash?: Prisma.SortOrder;
   role?: Prisma.SortOrder;
   status?: Prisma.SortOrder;
+  mustChangePassword?: Prisma.SortOrder;
   emailVerifiedAt?: Prisma.SortOrderInput | Prisma.SortOrder;
   emailVerificationTokenHash?: Prisma.SortOrderInput | Prisma.SortOrder;
   emailVerificationExpiresAt?: Prisma.SortOrderInput | Prisma.SortOrder;
@@ -371,6 +380,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<
     passwordHash?: Prisma.StringFilter<'User'> | string;
     role?: Prisma.EnumUserRoleFilter<'User'> | $Enums.UserRole;
     status?: Prisma.EnumUserStatusFilter<'User'> | $Enums.UserStatus;
+    mustChangePassword?: Prisma.BoolFilter<'User'> | boolean;
     emailVerifiedAt?: Prisma.DateTimeNullableFilter<'User'> | Date | string | null;
     emailVerificationTokenHash?: Prisma.StringNullableFilter<'User'> | string | null;
     emailVerificationExpiresAt?: Prisma.DateTimeNullableFilter<'User'> | Date | string | null;
@@ -399,6 +409,7 @@ export type UserOrderByWithAggregationInput = {
   passwordHash?: Prisma.SortOrder;
   role?: Prisma.SortOrder;
   status?: Prisma.SortOrder;
+  mustChangePassword?: Prisma.SortOrder;
   emailVerifiedAt?: Prisma.SortOrderInput | Prisma.SortOrder;
   emailVerificationTokenHash?: Prisma.SortOrderInput | Prisma.SortOrder;
   emailVerificationExpiresAt?: Prisma.SortOrderInput | Prisma.SortOrder;
@@ -429,6 +440,7 @@ export type UserScalarWhereWithAggregatesInput = {
   passwordHash?: Prisma.StringWithAggregatesFilter<'User'> | string;
   role?: Prisma.EnumUserRoleWithAggregatesFilter<'User'> | $Enums.UserRole;
   status?: Prisma.EnumUserStatusWithAggregatesFilter<'User'> | $Enums.UserStatus;
+  mustChangePassword?: Prisma.BoolWithAggregatesFilter<'User'> | boolean;
   emailVerifiedAt?: Prisma.DateTimeNullableWithAggregatesFilter<'User'> | Date | string | null;
   emailVerificationTokenHash?: Prisma.StringNullableWithAggregatesFilter<'User'> | string | null;
   emailVerificationExpiresAt?:
@@ -453,6 +465,7 @@ export type UserCreateInput = {
   passwordHash: string;
   role?: $Enums.UserRole;
   status?: $Enums.UserStatus;
+  mustChangePassword?: boolean;
   emailVerifiedAt?: Date | string | null;
   emailVerificationTokenHash?: string | null;
   emailVerificationExpiresAt?: Date | string | null;
@@ -479,6 +492,7 @@ export type UserUncheckedCreateInput = {
   passwordHash: string;
   role?: $Enums.UserRole;
   status?: $Enums.UserStatus;
+  mustChangePassword?: boolean;
   emailVerifiedAt?: Date | string | null;
   emailVerificationTokenHash?: string | null;
   emailVerificationExpiresAt?: Date | string | null;
@@ -505,6 +519,7 @@ export type UserUpdateInput = {
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string;
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole;
   status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus;
+  mustChangePassword?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   emailVerificationTokenHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   emailVerificationExpiresAt?:
@@ -532,6 +547,7 @@ export type UserUncheckedUpdateInput = {
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string;
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole;
   status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus;
+  mustChangePassword?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   emailVerificationTokenHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   emailVerificationExpiresAt?:
@@ -559,6 +575,7 @@ export type UserCreateManyInput = {
   passwordHash: string;
   role?: $Enums.UserRole;
   status?: $Enums.UserStatus;
+  mustChangePassword?: boolean;
   emailVerifiedAt?: Date | string | null;
   emailVerificationTokenHash?: string | null;
   emailVerificationExpiresAt?: Date | string | null;
@@ -581,6 +598,7 @@ export type UserUpdateManyMutationInput = {
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string;
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole;
   status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus;
+  mustChangePassword?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   emailVerificationTokenHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   emailVerificationExpiresAt?:
@@ -604,6 +622,7 @@ export type UserUncheckedUpdateManyInput = {
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string;
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole;
   status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus;
+  mustChangePassword?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   emailVerificationTokenHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   emailVerificationExpiresAt?:
@@ -627,6 +646,7 @@ export type UserCountOrderByAggregateInput = {
   passwordHash?: Prisma.SortOrder;
   role?: Prisma.SortOrder;
   status?: Prisma.SortOrder;
+  mustChangePassword?: Prisma.SortOrder;
   emailVerifiedAt?: Prisma.SortOrder;
   emailVerificationTokenHash?: Prisma.SortOrder;
   emailVerificationExpiresAt?: Prisma.SortOrder;
@@ -654,6 +674,7 @@ export type UserMaxOrderByAggregateInput = {
   passwordHash?: Prisma.SortOrder;
   role?: Prisma.SortOrder;
   status?: Prisma.SortOrder;
+  mustChangePassword?: Prisma.SortOrder;
   emailVerifiedAt?: Prisma.SortOrder;
   emailVerificationTokenHash?: Prisma.SortOrder;
   emailVerificationExpiresAt?: Prisma.SortOrder;
@@ -676,6 +697,7 @@ export type UserMinOrderByAggregateInput = {
   passwordHash?: Prisma.SortOrder;
   role?: Prisma.SortOrder;
   status?: Prisma.SortOrder;
+  mustChangePassword?: Prisma.SortOrder;
   emailVerifiedAt?: Prisma.SortOrder;
   emailVerificationTokenHash?: Prisma.SortOrder;
   emailVerificationExpiresAt?: Prisma.SortOrder;
@@ -716,6 +738,10 @@ export type EnumUserRoleFieldUpdateOperationsInput = {
 
 export type EnumUserStatusFieldUpdateOperationsInput = {
   set?: $Enums.UserStatus;
+};
+
+export type BoolFieldUpdateOperationsInput = {
+  set?: boolean;
 };
 
 export type NullableDateTimeFieldUpdateOperationsInput = {
@@ -851,6 +877,7 @@ export type UserCreateWithoutReviewsInput = {
   passwordHash: string;
   role?: $Enums.UserRole;
   status?: $Enums.UserStatus;
+  mustChangePassword?: boolean;
   emailVerifiedAt?: Date | string | null;
   emailVerificationTokenHash?: string | null;
   emailVerificationExpiresAt?: Date | string | null;
@@ -876,6 +903,7 @@ export type UserUncheckedCreateWithoutReviewsInput = {
   passwordHash: string;
   role?: $Enums.UserRole;
   status?: $Enums.UserStatus;
+  mustChangePassword?: boolean;
   emailVerifiedAt?: Date | string | null;
   emailVerificationTokenHash?: string | null;
   emailVerificationExpiresAt?: Date | string | null;
@@ -929,6 +957,7 @@ export type UserUpdateWithoutReviewsInput = {
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string;
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole;
   status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus;
+  mustChangePassword?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   emailVerificationTokenHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   emailVerificationExpiresAt?:
@@ -955,6 +984,7 @@ export type UserUncheckedUpdateWithoutReviewsInput = {
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string;
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole;
   status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus;
+  mustChangePassword?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   emailVerificationTokenHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   emailVerificationExpiresAt?:
@@ -981,6 +1011,7 @@ export type UserCreateWithoutRefreshTokensInput = {
   passwordHash: string;
   role?: $Enums.UserRole;
   status?: $Enums.UserStatus;
+  mustChangePassword?: boolean;
   emailVerifiedAt?: Date | string | null;
   emailVerificationTokenHash?: string | null;
   emailVerificationExpiresAt?: Date | string | null;
@@ -1006,6 +1037,7 @@ export type UserUncheckedCreateWithoutRefreshTokensInput = {
   passwordHash: string;
   role?: $Enums.UserRole;
   status?: $Enums.UserStatus;
+  mustChangePassword?: boolean;
   emailVerifiedAt?: Date | string | null;
   emailVerificationTokenHash?: string | null;
   emailVerificationExpiresAt?: Date | string | null;
@@ -1059,6 +1091,7 @@ export type UserUpdateWithoutRefreshTokensInput = {
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string;
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole;
   status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus;
+  mustChangePassword?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   emailVerificationTokenHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   emailVerificationExpiresAt?:
@@ -1085,6 +1118,7 @@ export type UserUncheckedUpdateWithoutRefreshTokensInput = {
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string;
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole;
   status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus;
+  mustChangePassword?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   emailVerificationTokenHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   emailVerificationExpiresAt?:
@@ -1111,6 +1145,7 @@ export type UserCreateWithoutAuditLogsInput = {
   passwordHash: string;
   role?: $Enums.UserRole;
   status?: $Enums.UserStatus;
+  mustChangePassword?: boolean;
   emailVerifiedAt?: Date | string | null;
   emailVerificationTokenHash?: string | null;
   emailVerificationExpiresAt?: Date | string | null;
@@ -1136,6 +1171,7 @@ export type UserUncheckedCreateWithoutAuditLogsInput = {
   passwordHash: string;
   role?: $Enums.UserRole;
   status?: $Enums.UserStatus;
+  mustChangePassword?: boolean;
   emailVerifiedAt?: Date | string | null;
   emailVerificationTokenHash?: string | null;
   emailVerificationExpiresAt?: Date | string | null;
@@ -1189,6 +1225,7 @@ export type UserUpdateWithoutAuditLogsInput = {
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string;
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole;
   status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus;
+  mustChangePassword?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   emailVerificationTokenHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   emailVerificationExpiresAt?:
@@ -1215,6 +1252,7 @@ export type UserUncheckedUpdateWithoutAuditLogsInput = {
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string;
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole;
   status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus;
+  mustChangePassword?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   emailVerificationTokenHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   emailVerificationExpiresAt?:
@@ -1241,6 +1279,7 @@ export type UserCreateWithoutUsageRecordsInput = {
   passwordHash: string;
   role?: $Enums.UserRole;
   status?: $Enums.UserStatus;
+  mustChangePassword?: boolean;
   emailVerifiedAt?: Date | string | null;
   emailVerificationTokenHash?: string | null;
   emailVerificationExpiresAt?: Date | string | null;
@@ -1266,6 +1305,7 @@ export type UserUncheckedCreateWithoutUsageRecordsInput = {
   passwordHash: string;
   role?: $Enums.UserRole;
   status?: $Enums.UserStatus;
+  mustChangePassword?: boolean;
   emailVerifiedAt?: Date | string | null;
   emailVerificationTokenHash?: string | null;
   emailVerificationExpiresAt?: Date | string | null;
@@ -1319,6 +1359,7 @@ export type UserUpdateWithoutUsageRecordsInput = {
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string;
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole;
   status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus;
+  mustChangePassword?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   emailVerificationTokenHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   emailVerificationExpiresAt?:
@@ -1345,6 +1386,7 @@ export type UserUncheckedUpdateWithoutUsageRecordsInput = {
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string;
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole;
   status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus;
+  mustChangePassword?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   emailVerificationTokenHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   emailVerificationExpiresAt?:
@@ -1442,6 +1484,7 @@ export type UserSelect<
     passwordHash?: boolean;
     role?: boolean;
     status?: boolean;
+    mustChangePassword?: boolean;
     emailVerifiedAt?: boolean;
     emailVerificationTokenHash?: boolean;
     emailVerificationExpiresAt?: boolean;
@@ -1474,6 +1517,7 @@ export type UserSelectCreateManyAndReturn<
     passwordHash?: boolean;
     role?: boolean;
     status?: boolean;
+    mustChangePassword?: boolean;
     emailVerifiedAt?: boolean;
     emailVerificationTokenHash?: boolean;
     emailVerificationExpiresAt?: boolean;
@@ -1501,6 +1545,7 @@ export type UserSelectUpdateManyAndReturn<
     passwordHash?: boolean;
     role?: boolean;
     status?: boolean;
+    mustChangePassword?: boolean;
     emailVerifiedAt?: boolean;
     emailVerificationTokenHash?: boolean;
     emailVerificationExpiresAt?: boolean;
@@ -1525,6 +1570,7 @@ export type UserSelectScalar = {
   passwordHash?: boolean;
   role?: boolean;
   status?: boolean;
+  mustChangePassword?: boolean;
   emailVerifiedAt?: boolean;
   emailVerificationTokenHash?: boolean;
   emailVerificationExpiresAt?: boolean;
@@ -1549,6 +1595,7 @@ export type UserOmit<
   | 'passwordHash'
   | 'role'
   | 'status'
+  | 'mustChangePassword'
   | 'emailVerifiedAt'
   | 'emailVerificationTokenHash'
   | 'emailVerificationExpiresAt'
@@ -1598,6 +1645,7 @@ export type $UserPayload<
       passwordHash: string;
       role: $Enums.UserRole;
       status: $Enums.UserStatus;
+      mustChangePassword: boolean;
       emailVerifiedAt: Date | null;
       emailVerificationTokenHash: string | null;
       emailVerificationExpiresAt: Date | null;
@@ -2202,6 +2250,7 @@ export interface UserFieldRefs {
   readonly passwordHash: Prisma.FieldRef<'User', 'String'>;
   readonly role: Prisma.FieldRef<'User', 'UserRole'>;
   readonly status: Prisma.FieldRef<'User', 'UserStatus'>;
+  readonly mustChangePassword: Prisma.FieldRef<'User', 'Boolean'>;
   readonly emailVerifiedAt: Prisma.FieldRef<'User', 'DateTime'>;
   readonly emailVerificationTokenHash: Prisma.FieldRef<'User', 'String'>;
   readonly emailVerificationExpiresAt: Prisma.FieldRef<'User', 'DateTime'>;

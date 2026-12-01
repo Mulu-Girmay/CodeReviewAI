@@ -16,6 +16,18 @@ export const updateProfileSchema = z.object({
 
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
 
+export const createUserSchema = z.object({
+  name: updateProfileSchema.shape.name,
+  email: z.string().trim().email('Please provide a valid email address').max(254),
+  temporaryPassword: z
+    .string()
+    .min(8, 'Password must contain at least 8 characters')
+    .max(128, 'Password cannot exceed 128 characters'),
+  role: z.enum(['DEVELOPER', 'ADMINISTRATOR']),
+});
+
+export type CreateUserInput = z.infer<typeof createUserSchema>;
+
 export const changePasswordSchema = z
   .object({
     currentPassword: z.string().min(1, 'Current password is required'),

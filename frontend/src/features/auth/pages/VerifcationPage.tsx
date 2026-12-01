@@ -37,6 +37,7 @@ export function VerificationPage() {
     token ? 'verifying' : 'pending',
   )
   const [verificationError, setVerificationError] = useState<string | null>(null)
+  const [verificationMessage, setVerificationMessage] = useState<string | null>(null)
   const [resendMessage, setResendMessage] = useState<string | null>(null)
   const [resendError, setResendError] = useState<string | null>(null)
   const [verifyEmail] = useVerifyEmailMutation()
@@ -52,7 +53,10 @@ export function VerificationPage() {
 
     void verifyEmail({ token })
       .unwrap()
-      .then(() => setVerificationState('verified'))
+      .then((response) => {
+        setVerificationMessage(response.message)
+        setVerificationState('verified')
+      })
       .catch((error: unknown) => {
         setVerificationError(
           getErrorMessage(error, 'This verification link is invalid or has expired.'),
@@ -91,7 +95,7 @@ export function VerificationPage() {
         </h1>
         <p className="mt-1 text-xs text-text-secondary">
           {verificationState === 'verified'
-            ? 'Your account is ready. You can now sign in.'
+            ? verificationMessage || 'Your account is ready. You can now sign in.'
             : verificationState === 'verifying'
               ? 'Please wait while we confirm your email address.'
               : email
@@ -109,7 +113,9 @@ export function VerificationPage() {
 
       {verificationState === 'verified' && (
         <div className="space-y-4">
-          <AppAlert variant="success">Your email address has been verified successfully.</AppAlert>
+          <AppAlert variant="success">
+            {verificationMessage || 'Your email address has been verified successfully.'}
+          </AppAlert>
           <AppButton
             type="button"
             rightIcon={<ArrowRight size={16} aria-hidden="true" />}

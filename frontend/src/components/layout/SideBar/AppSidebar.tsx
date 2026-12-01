@@ -1,24 +1,6 @@
-import { LayoutDashboard, GitPullRequest, Settings, ShieldCheck } from 'lucide-react'
 import { NavLink, useLocation } from 'react-router-dom'
 import type { SidebarProps } from './types'
-
-const navigationItems = [
-  {
-    label: 'Dashboard',
-    path: '/dashboard',
-    icon: LayoutDashboard,
-  },
-  {
-    label: 'Reviews',
-    path: '/reviews',
-    icon: GitPullRequest,
-  },
-  {
-    label: 'Settings',
-    path: '/settings',
-    icon: Settings,
-  },
-]
+import { administratorNavigationItems, developerNavigationItems } from './SideBarItems'
 
 export function AppSidebar({
   currentPath: currentPathProp,
@@ -28,27 +10,18 @@ export function AppSidebar({
 }: SidebarProps) {
   const { pathname } = useLocation()
   const currentPath = currentPathProp ?? pathname
-  const items = isAdmin
-    ? [
-        ...navigationItems,
-        {
-          label: 'Administration',
-          path: '/admin',
-          icon: ShieldCheck,
-        },
-      ]
-    : navigationItems
+  const items = isAdmin ? administratorNavigationItems : developerNavigationItems
 
   return (
     <aside
       className={`
         hidden w-64 shrink-0 border-r border-border
-        bg-surface md:flex md:flex-col
+        bg-sidebar-background shadow-[0_4px_8px_-4px_rgba(0,0,0,0.16)] md:flex md:flex-col
         ${className}
       `}
       {...props}
     >
-      <div className="flex h-16 items-center border-b border-border px-6">
+      <div className="flex h-16 items-center px-6">
         <span className="text-lg font-bold text-primary">CodeReview AI</span>
       </div>
 

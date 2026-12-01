@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { authenticate } from '../../middleware/authenticate.js';
 import { authorize } from '../../middleware/authorize.js';
+import { requirePasswordChangeComplete } from '../../middleware/requirePasswordChangeComplete.js';
 import { validateRequest } from '../../middleware/validateRequest.js';
 import {
   cancelReviewController,
@@ -19,10 +20,10 @@ import {
 } from './review.validation.js';
 
 const reviewRouter = Router();
+reviewRouter.use(authenticate, requirePasswordChangeComplete);
 
 reviewRouter.get(
   '/',
-  authenticate,
   authorize('DEVELOPER'),
   validateRequest(reviewListQuerySchema, 'query'),
   listReviewsController,
@@ -30,22 +31,15 @@ reviewRouter.get(
 
 reviewRouter.get(
   '/:reviewId',
-  authenticate,
   authorize('DEVELOPER'),
   validateRequest(reviewIdParamsSchema, 'params'),
   getReviewController,
 );
 
-reviewRouter.post(
-  '/',
-  authenticate,
-  validateRequest(reviewSubmissionSchema),
-  createReviewController,
-);
+reviewRouter.post('/', validateRequest(reviewSubmissionSchema), createReviewController);
 
 reviewRouter.post(
   '/:reviewId/cancel',
-  authenticate,
   authorize('DEVELOPER'),
   validateRequest(reviewIdParamsSchema, 'params'),
   validateRequest(reviewActionQuerySchema, 'query'),
@@ -55,7 +49,6 @@ reviewRouter.post(
 
 reviewRouter.post(
   '/:reviewId/retry',
-  authenticate,
   authorize('DEVELOPER'),
   validateRequest(reviewIdParamsSchema, 'params'),
   validateRequest(reviewActionQuerySchema, 'query'),
@@ -65,7 +58,6 @@ reviewRouter.post(
 
 reviewRouter.delete(
   '/:reviewId',
-  authenticate,
   authorize('DEVELOPER'),
   validateRequest(reviewIdParamsSchema, 'params'),
   validateRequest(reviewActionQuerySchema, 'query'),

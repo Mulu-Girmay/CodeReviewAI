@@ -1,6 +1,7 @@
 import argon2 from 'argon2';
 import { AppError } from '../../common/errors/app-error.js';
 import type { AuthenticatedUser } from '../auth/auth.types.js';
+import { registerUserByAdministrator } from '../auth/auth.service.js';
 import {
   findUserById,
   findUserByIdWithPassword,
@@ -13,10 +14,35 @@ import {
 } from './user.repository.js';
 import type {
   ChangePasswordInput,
+  CreateUserInput,
   ListUsersQuery,
   UpdateProfileInput,
   UpdateUserStatusInput,
 } from './user.validation.js';
+
+export const createUserByAdministrator = async (
+  actor: AuthenticatedUser,
+  input: CreateUserInput,
+  ipAddress?: string,
+) => {
+  const user = await registerUserByAdministrator({
+    name: input.name,
+    email: input.email,
+    password: input.temporaryPassword,
+    role: input.role,
+  });
+
+  await createAuditLog({
+    actorUserId: actor.id,
+    action: 'USER_CREATED',
+    resourceType: 'User',
+    resourceId: user.id,
+    metadata: { email: user.email, role: user.role },
+    ipAddress,
+  });
+
+  return user;
+};
 
 export const getProfile = async (userId: string) => {
   const user = await findUserById(userId);
