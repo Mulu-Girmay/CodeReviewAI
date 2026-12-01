@@ -11,16 +11,12 @@ import { DashboardPage } from '../../features/user/dashboard/pages/DashboardPage
 import { ReviewDetailsPage } from '../../features/user/reviews/pages/ReviewDetails/ReviewDetailsPage'
 import { HistoryPage } from '../../features/user/reviews/pages/History/HistoryPage'
 import { SettingsPage } from '../../features/shared/settings/pages/SettingsPage'
+import { UsersPage } from '../../features/admin/users/pages/UsersPage'
+import { AuditLogPage } from '../../features/admin/audit/pages/AuditLogPage'
 import { ProtectedRoute } from './ProtectedRoute'
 import { PublicLayout } from '../../components/layout/PublicLayout'
 import { RoleGuard } from './RoleGuard'
-import {
-  AuditLogPage,
-  NotFoundPage,
-  ReviewsPage,
-  UnauthorizedPage,
-  UsersPage,
-} from './PlaceholderPages'
+import { NotFoundPage, ReviewsPage, UnauthorizedPage } from './PlaceholderPages'
 
 export const routes = [
   // Public routes

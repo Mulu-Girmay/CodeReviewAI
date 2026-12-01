@@ -24,6 +24,44 @@ vi.mock('../../features/user/reviews/api/reviewApi', () => ({
   useCreateReviewMutation: () => [vi.fn(), { isLoading: false }],
 }))
 
+vi.mock('../../features/admin/api/adminApi', () => ({
+  useGetAdminUsersQuery: () => ({
+    data: {
+      message: 'Users retrieved successfully',
+      data: {
+        users: [],
+        total: 0,
+        page: 1,
+        limit: 10,
+        stats: {
+          totalUsers: 0,
+          activeUsers: 0,
+          pendingUsers: 0,
+          disabledUsers: 0,
+          totalReviews: 0,
+        },
+      },
+    },
+    isLoading: false,
+    isError: false,
+    refetch: vi.fn(),
+  }),
+  useCreateAdminUserMutation: () => [vi.fn(), { isLoading: false }],
+  useUpdateAdminUserStatusMutation: () => [vi.fn(), { isLoading: false }],
+  useGetAuditLogsQuery: () => ({
+    data: {
+      message: 'Audit logs retrieved successfully',
+      data: {
+        logs: [],
+        pagination: { page: 1, limit: 10, total: 0, totalPages: 0 },
+      },
+    },
+    isLoading: false,
+    isError: false,
+    refetch: vi.fn(),
+  }),
+}))
+
 function renderWithAuth(
   initialEntry: string,
   isAuthenticated: boolean,
@@ -114,9 +152,9 @@ describe('Application routes', () => {
   })
 
   it.each([
-    ['/users', 'Users'],
-    ['/audit-log', 'Audit Log'],
-  ])('renders the administrator-only %s placeholder page', (path, title) => {
+    ['/users', 'Users & permissions'],
+    ['/audit-log', 'System audit log'],
+  ])('renders the administrator-only %s page', (path, title) => {
     renderWithAuth(path, true, 'ADMINISTRATOR')
 
     expect(screen.getByRole('heading', { name: title })).toBeInTheDocument()

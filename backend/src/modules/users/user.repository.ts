@@ -15,6 +15,12 @@ const userPublicSelect = {
   lastLoginAt: true,
 };
 
+const userListSelect = {
+  ...userPublicSelect,
+  emailVerifiedAt: true,
+  _count: { select: { reviews: true } },
+};
+
 export const findUserById = (userId: string) =>
   prisma.user.findUnique({ where: { id: userId }, select: userPublicSelect });
 
@@ -22,24 +28,47 @@ export const findUserByIdWithPassword = (userId: string) =>
   prisma.user.findUnique({ where: { id: userId } });
 
 export const findAllUsers = async (query: ListUsersQuery) => {
-  const { page, limit, role, status } = query;
-  const where = {
+  const { page, limit, role, status, search } = query;
+  const searchIsUserId =
+    search !== undefined && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/iu.test(search);
+  const where: Prisma.UserWhereInput = {
     ...(role ? { role: role as UserRole } : {}),
     ...(status ? { status: status as UserStatus } : {}),
+    ...(search
+      ? {
+          OR: [
+            { name: { contains: search, mode: 'insensitive' } },
+            { email: { contains: search, mode: 'insensitive' } },
+            ...(searchIsUserId ? [{ id: search }] : []),
+          ],
+        }
+      : {}),
   };
 
-  const [users, total] = await prisma.$transaction([
-    prisma.user.findMany({
-      where,
-      select: userPublicSelect,
-      orderBy: { createdAt: 'desc' },
-      skip: (page - 1) * limit,
-      take: limit,
-    }),
-    prisma.user.count({ where }),
-  ]);
+  const [users, total, totalUsers, activeUsers, pendingUsers, disabledUsers, totalReviews] =
+    await prisma.$transaction([
+      prisma.user.findMany({
+        where,
+        select: userListSelect,
+        orderBy: { createdAt: 'desc' },
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+      prisma.user.count({ where }),
+      prisma.user.count(),
+      prisma.user.count({ where: { status: 'ACTIVE' } }),
+      prisma.user.count({ where: { status: 'PENDING_VERIFICATION' } }),
+      prisma.user.count({ where: { status: 'DISABLED' } }),
+      prisma.review.count(),
+    ]);
 
-  return { users, total, page, limit };
+  return {
+    users,
+    total,
+    page,
+    limit,
+    stats: { totalUsers, activeUsers, pendingUsers, disabledUsers, totalReviews },
+  };
 };
 
 export const updateUserName = (userId: string, name: string) =>

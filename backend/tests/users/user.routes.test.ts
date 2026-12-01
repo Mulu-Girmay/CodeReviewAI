@@ -78,6 +78,47 @@ describe('POST /users', () => {
     });
   });
 
+  describe('GET /users', () => {
+    beforeEach(() => {
+      vi.clearAllMocks();
+      findUserByIdMock.mockImplementation(async (id: string) => ({
+        id,
+        role: 'ADMINISTRATOR',
+        status: 'ACTIVE',
+        mustChangePassword: false,
+        authTokenVersion: 0,
+      }));
+      listUsersMock.mockResolvedValue({
+        users: [],
+        total: 0,
+        page: 1,
+        limit: 20,
+        stats: {
+          totalUsers: 0,
+          activeUsers: 0,
+          pendingUsers: 0,
+          disabledUsers: 0,
+          totalReviews: 0,
+        },
+      });
+    });
+
+    it('passes validated search and pagination filters to the service', async () => {
+      const response = await request(app)
+        .get('/users?page=2&limit=25&role=DEVELOPER&status=ACTIVE&search=example')
+        .set('Authorization', `Bearer ${administratorToken}`);
+
+      expect(response.status).toBe(200);
+      expect(listUsersMock).toHaveBeenCalledWith({
+        page: 2,
+        limit: 25,
+        role: 'DEVELOPER',
+        status: 'ACTIVE',
+        search: 'example',
+      });
+    });
+  });
+
   it('allows an administrator to invite a user with a selected role', async () => {
     const body = {
       name: 'New User',
