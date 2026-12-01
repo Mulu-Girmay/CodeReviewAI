@@ -1,11 +1,3 @@
-export function LoginPage() {
-  return <h1>Login Page</h1>
-}
-
-export function RegisterPage() {
-  return <h1>Register Page</h1>
-}
-
 export function UnauthorizedPage() {
   return <h1>Unauthorized</h1>
 }

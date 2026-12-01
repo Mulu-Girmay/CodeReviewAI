@@ -1,5 +1,5 @@
 import { Outlet } from 'react-router-dom'
-import { AuthLayout } from './AuthLayout/AUthLayout'
+import { AuthLayout } from './AuthLayout/AuthLayout'
 
 export function PublicLayout() {
   return (

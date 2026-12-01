@@ -18,8 +18,17 @@ export interface ApiResponse<T> {
   data: T
 }
 
+export interface MessageResponse {
+  message: string
+}
+
 export interface LoginRequest {
   email: string
+  password: string
+}
+
+export interface ResetPasswordRequest {
+  token: string
   password: string
 }
 

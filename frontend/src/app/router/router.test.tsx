@@ -43,13 +43,37 @@ describe('Application routes', () => {
   it('renders the login page', () => {
     renderWithAuth('/login', false)
 
-    expect(screen.getByRole('heading', { name: 'Login Page' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Email')).toHaveAttribute('autocomplete', 'email')
+    expect(screen.getByLabelText('Password')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Forgot password?' })).toHaveAttribute(
+      'href',
+      '/forgot-password',
+    )
   })
 
   it('renders the register page', () => {
     renderWithAuth('/register', false)
 
-    expect(screen.getByRole('heading', { name: 'Register Page' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Create your account' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Full name')).toBeInTheDocument()
+    expect(screen.getByLabelText('Email')).toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: /consent to code submitted/i })).toBeInTheDocument()
+  })
+
+  it('renders the forgot-password page', () => {
+    renderWithAuth('/forgot-password', false)
+
+    expect(screen.getByRole('heading', { name: 'Forgot your password?' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Send reset link' })).toBeInTheDocument()
+  })
+
+  it('renders the reset-password page from a reset link', () => {
+    renderWithAuth('/reset-password?token=test-token', false)
+
+    expect(screen.getByRole('heading', { name: 'Reset your password' })).toBeInTheDocument()
+    expect(screen.getByLabelText('New password')).toBeInTheDocument()
+    expect(screen.getByLabelText('Confirm new password')).toBeInTheDocument()
   })
 
   it('allows authenticated users to access the dashboard', () => {
@@ -61,7 +85,7 @@ describe('Application routes', () => {
   it('redirects unauthenticated users to login', () => {
     renderWithAuth('/dashboard', false)
 
-    expect(screen.getByRole('heading', { name: 'Login Page' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
   })
 
   it('renders the not found page for unknown routes', () => {

@@ -4,8 +4,10 @@ import type {
   AuthUser,
   LoginRequest,
   LoginResponse,
+  MessageResponse,
   RegisterRequest,
   RegisterResponse,
+  ResetPasswordRequest,
   RefreshRequest,
   RefreshResponse,
 } from '../types/auth.types'
@@ -37,6 +39,38 @@ export const authApi = baseApi.injectEndpoints({
         url: '/auth/register',
         method: 'POST',
         body: userData,
+      }),
+    }),
+
+    verifyEmail: builder.mutation<MessageResponse, { token: string }>({
+      query: (credentials) => ({
+        url: '/auth/verify-email',
+        method: 'POST',
+        body: credentials,
+      }),
+    }),
+
+    resendVerificationEmail: builder.mutation<MessageResponse, { email: string }>({
+      query: (credentials) => ({
+        url: '/auth/resend-verification',
+        method: 'POST',
+        body: credentials,
+      }),
+    }),
+
+    forgotPassword: builder.mutation<MessageResponse, { email: string }>({
+      query: (credentials) => ({
+        url: '/auth/forgot-password',
+        method: 'POST',
+        body: credentials,
+      }),
+    }),
+
+    resetPassword: builder.mutation<MessageResponse, ResetPasswordRequest>({
+      query: (credentials) => ({
+        url: '/auth/reset-password',
+        method: 'POST',
+        body: credentials,
       }),
     }),
 
@@ -85,6 +119,10 @@ export const authApi = baseApi.injectEndpoints({
 export const {
   useLoginMutation,
   useRegisterMutation,
+  useVerifyEmailMutation,
+  useResendVerificationEmailMutation,
+  useForgotPasswordMutation,
+  useResetPasswordMutation,
   useRefreshTokensMutation,
   useLogoutMutation,
   useGetMeQuery,
