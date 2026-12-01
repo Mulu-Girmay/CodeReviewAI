@@ -29,7 +29,7 @@ app.use(exceptionHandler);
 
 const createdUserIds: string[] = [];
 
-const createUser = async (role = UserRole.DEVELOPER) => {
+const createUser = async (role: UserRole = UserRole.DEVELOPER) => {
   const user = await prisma.user.create({
     data: {
       name: 'Review Deletion Test',

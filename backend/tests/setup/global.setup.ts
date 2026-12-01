@@ -2,8 +2,8 @@ import { config } from 'dotenv';
 import { resolve } from 'node:path';
 
 export function setup() {
-  // Ensure .env.test is loaded in the global setup process as well.
-  config({ path: resolve(import.meta.dirname, '../../.env.test'), override: true });
+  // __dirname is the correct CJS equivalent — import.meta is ESM-only.
+  config({ path: resolve(__dirname, '../../.env.test'), override: true });
 
   const dbUrl = process.env.DATABASE_URL ?? '';
 

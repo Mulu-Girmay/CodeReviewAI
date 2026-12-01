@@ -1,1 +1,68 @@
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
 @import 'tailwindcss';
+
+@theme {
+  /* Light theme */
+  --color-background: #fcf9f5;
+  --color-surface: #ffffff;
+  --color-surface-elevated: #ffffff;
+
+  --color-primary: #684932;
+  --color-primary-hover: #533923;
+
+  --color-text-primary: #3a2518;
+  --color-text-secondary: #75675d;
+
+  --color-border: #e8ded4;
+
+  /* Status colors */
+  --color-success: #16a34a;
+  --color-warning: #d97706;
+  --color-danger: #dc2626;
+  --color-info: #2563eb;
+
+  --font-sans: 'Inter , Manrope', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+
+  /* Spacing */
+  --spacing-1: 4px;
+  --spacing-2: 8px;
+  --spacing-3: 12px;
+  --spacing-4: 16px;
+  --spacing-6: 24px;
+  --spacing-8: 32px;
+  --spacing-12: 48px;
+
+  /* Border radius */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+}
+@custom-variant dark (&:where(.dark, .dark *));
+
+.dark {
+  --color-background: #151515;
+  --color-surface: #202020;
+  --color-surface-elevated: #292929;
+
+  --color-primary: #c9974d;
+  --color-primary-hover: #d8aa64;
+
+  --color-text-primary: #ffe7d0;
+  --color-text-secondary: #b7aa9d;
+
+  --color-border: #393939;
+
+  --color-success: #4ade80;
+  --color-warning: #fbbf24;
+  --color-danger: #f87171;
+  --color-info: #60a5fa;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: var(--color-background);
+  color: var(--color-text-primary);
+}
