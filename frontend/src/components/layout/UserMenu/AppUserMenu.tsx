@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ChevronDown, User, Settings, LogOut } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { useAppSelector } from '../../../app/store/hooks'
 import type { UserMenuProps } from './types'
 
@@ -59,8 +60,8 @@ export function AppUserMenu({ onLogout }: UserMenuProps) {
               <p className="truncate text-xs text-text-secondary">{user.email}</p>
             </div>
 
-            <button
-              type="button"
+            <Link
+              to="/account"
               role="menuitem"
               onClick={() => setIsOpen(false)}
               className="
@@ -71,10 +72,10 @@ export function AppUserMenu({ onLogout }: UserMenuProps) {
             >
               <User size={17} />
               My Profile
-            </button>
+            </Link>
 
-            <button
-              type="button"
+            <Link
+              to="/settings"
               role="menuitem"
               onClick={() => setIsOpen(false)}
               className="
@@ -85,7 +86,7 @@ export function AppUserMenu({ onLogout }: UserMenuProps) {
             >
               <Settings size={17} />
               Settings
-            </button>
+            </Link>
 
             <div className="my-1 border-t border-border" />
 

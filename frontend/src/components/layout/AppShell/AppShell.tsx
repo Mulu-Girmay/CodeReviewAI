@@ -5,6 +5,7 @@ import { AppTopBar } from '../TopBar/AppTopBar'
 import { ThemeToggle } from '../ThemeToggle/ThemeToggle'
 import type { AppShellProps } from './types'
 import { AppUserMenu } from '../UserMenu/AppUserMenu'
+import { AppMobileAdminMenu } from '../SideBar/AppMobileAdminMenu'
 
 export function AppShell({ children, onLogout }: AppShellProps) {
   const user = useAppSelector((state) => state.auth.user)
@@ -18,17 +19,21 @@ export function AppShell({ children, onLogout }: AppShellProps) {
 
         <div className="flex min-w-0 flex-1 flex-col">
           <AppTopBar
+            children={
+              <span className="text-lg font-bold text-primary md:hidden">CodeReview AI</span>
+            }
             actions={
               <>
+                {isAdmin && <AppMobileAdminMenu />}
                 <ThemeToggle />
                 <AppUserMenu onLogout={onLogout} />
               </>
             }
           />
 
-          <main className="flex-1 p-4 pb-24 md:p-6 ">{children}</main>
+          <main className={`flex-1 p-4 ${isAdmin ? 'pb-6' : 'pb-24'} md:p-6`}>{children}</main>
 
-          <AppBottomTabBar isAdmin={isAdmin} />
+          {!isAdmin && <AppBottomTabBar />}
         </div>
       </div>
     </div>

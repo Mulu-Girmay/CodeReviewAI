@@ -50,4 +50,28 @@ describe('AIGateway', () => {
 
     await expect(gateway.reviewCode(request)).rejects.toThrow('Provider unavailable');
   });
+
+  it('should try the next provider and return the provider that succeeded', async () => {
+    const failingProvider: AIProvider = {
+      providerName: 'gemini',
+      modelName: 'gemini-test',
+      reviewCode: vi.fn().mockRejectedValue(new Error('Gemini unavailable')),
+    };
+    const fallbackProvider: AIProvider = {
+      providerName: 'openai',
+      modelName: 'openai-test',
+      reviewCode: vi.fn().mockResolvedValue(mockResponse),
+    };
+    const gateway = new AIGateway([failingProvider, fallbackProvider]);
+
+    const result = await gateway.reviewCodeWithProvider(request);
+
+    expect(failingProvider.reviewCode).toHaveBeenCalledWith(request);
+    expect(fallbackProvider.reviewCode).toHaveBeenCalledWith(request);
+    expect(result).toEqual({
+      response: mockResponse,
+      provider: 'openai',
+      model: 'openai-test',
+    });
+  });
 });

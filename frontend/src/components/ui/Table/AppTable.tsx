@@ -85,7 +85,12 @@ export function AppTable<T>({
         style={maxHeight ? { maxHeight } : undefined}
       >
         <table
-          className={[appTableClasses.table, bordered ? 'table-bordered' : ''].join(' ')}
+          className={[
+            appTableClasses.table,
+            bordered
+              ? 'border-collapse [&_th]:border [&_td]:border [&_th]:border-border [&_td]:border-border'
+              : '',
+          ].join(' ')}
           aria-label={ariaLabel}
         >
           <TableHeader

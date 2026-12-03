@@ -2,30 +2,30 @@ export const appTableClasses = {
   container: [
     'w-full',
     'overflow-hidden',
-    'rounded-lg',
+    'rounded-md',
     'border',
-    'border-base-300',
-    'bg-base-100',
+    'border-border',
+    'bg-surface',
   ].join(' '),
 
   scrollContainer: 'w-full overflow-x-auto',
 
-  table: 'table w-full',
+  table: 'w-full min-w-full border-separate border-spacing-0 text-left',
 
-  header: 'bg-base-100',
+  header: 'bg-sidebar-background',
 
   headerCell:
-    'font-semibold text-[10px] uppercase tracking-wide text-base-content/60 whitespace-nowrap',
+    'whitespace-nowrap px-4 py-2.5 text-left text-[10px] font-semibold uppercase tracking-wide text-text-secondary',
 
-  body: 'divide-y divide-base-300',
+  body: 'divide-y divide-border',
 
-  row: 'transition-colors',
+  row: 'bg-surface transition-colors',
 
-  hoverableRow: 'hover:bg-base-200/50',
+  hoverableRow: 'hover:bg-sidebar-background',
 
-  cell: 'text-sm text-base-content',
+  cell: 'align-middle text-sm text-text-primary',
 
-  denseCell: 'px-3 py-2.5',
+  denseCell: 'px-4 py-2.5',
 
-  normalCell: 'py-4 px-4',
+  normalCell: 'px-4 py-3',
 }

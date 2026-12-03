@@ -37,7 +37,7 @@ export function TableHeader<T>({
     <thead className={appTableClasses.header}>
       <tr>
         {selectable && (
-          <th className="w-12">
+          <th scope="col" className={`${appTableClasses.headerCell} w-12`}>
             <input
               ref={checkboxRef}
               type="checkbox"
@@ -57,6 +57,7 @@ export function TableHeader<T>({
             <th
               key={key}
               className={`${appTableClasses.headerCell} ${column.className ?? ''}`}
+              scope="col"
               aria-sort={
                 active ? (sortConfig?.direction === 'asc' ? 'ascending' : 'descending') : 'none'
               }
@@ -65,7 +66,7 @@ export function TableHeader<T>({
                 <button
                   type="button"
                   onClick={() => onSort?.(key)}
-                  className="inline-flex items-center text-[10px] uppercase tracking-wide hover:text-primary"
+                  className="inline-flex items-center text-[10px] font-semibold uppercase tracking-wide transition-colors hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 >
                   {column.title}
                 </button>

@@ -19,14 +19,14 @@ export function TableEmptyState({
       <tr>
         <td colSpan={colSpan} className="py-14 text-center">
           <div className="flex flex-col items-center justify-center gap-3">
-            <div className="rounded-full bg-base-200 p-4 text-base-content/60">
+            <div className="rounded-full bg-sidebar-background p-4 text-text-secondary">
               {icon ?? <Inbox size={28} />}
             </div>
 
             <div>
-              <h3 className="font-semibold text-base-content">{message}</h3>
+              <h3 className="font-semibold text-text-primary">{message}</h3>
 
-              <p className="mt-1 text-sm text-base-content/60">{description}</p>
+              <p className="mt-1 text-sm text-text-secondary">{description}</p>
             </div>
           </div>
         </td>

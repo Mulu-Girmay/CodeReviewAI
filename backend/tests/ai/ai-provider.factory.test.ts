@@ -23,7 +23,7 @@ describe('AI Provider Factory', () => {
 
     expect(AIReviewResponseSchema.safeParse(response).success).toBe(true);
   });
-  it('should reject OpenAI when its API key is missing', async () => {
+  it('should fall back to mock when the selected provider has no API key', async () => {
     vi.resetModules();
 
     vi.doMock('../../src/config/environment.js', () => ({
@@ -38,10 +38,12 @@ describe('AI Provider Factory', () => {
 
     const { createAIGateway } = await import('../../src/ai/gateway/ai-provider.factory.js');
 
-    expect(() => createAIGateway()).toThrow(
-      'OPENAI_API_KEY is required when AI_PROVIDER is openai',
-    );
+    expect(createAIGateway().getProviderInfo()).toEqual({
+      provider: 'mock',
+      model: 'mock-v1',
+    });
 
     vi.doUnmock('../../src/config/environment.js');
+    vi.resetModules();
   });
 });

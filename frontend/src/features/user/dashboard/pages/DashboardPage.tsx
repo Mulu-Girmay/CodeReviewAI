@@ -229,7 +229,7 @@ export function DashboardPage() {
               className="h-9 min-w-36 text-xs"
             />
             <Link
-              to="/reviews"
+              to="/history"
               className="inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-md px-3 text-sm font-medium text-text-primary hover:bg-background"
             >
               <History size={15} aria-hidden="true" />

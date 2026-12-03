@@ -16,7 +16,7 @@ import { AuditLogPage } from '../../features/admin/audit/pages/AuditLogPage'
 import { ProtectedRoute } from './ProtectedRoute'
 import { PublicLayout } from '../../components/layout/PublicLayout'
 import { RoleGuard } from './RoleGuard'
-import { NotFoundPage, ReviewsPage, UnauthorizedPage } from './PlaceholderPages'
+import { NotFoundPage, UnauthorizedPage } from './PlaceholderPages'
 
 export const routes = [
   // Public routes
@@ -24,6 +24,7 @@ export const routes = [
   {
     element: <PublicLayout />,
     children: [
+      { path: '/', element: <Navigate to="/login" replace /> },
       {
         path: '/login',
         element: <LoginPage />,
@@ -66,10 +67,7 @@ export const routes = [
             path: '/dashboard',
             element: <DashboardPage />,
           },
-          {
-            path: '/reviews',
-            element: <ReviewsPage />,
-          },
+
           {
             path: '/reviews/:reviewId',
             element: <ReviewDetailsPage />,
