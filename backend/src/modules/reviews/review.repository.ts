@@ -318,6 +318,21 @@ export const findStuckPendingReviews = async (olderThanMs: number): Promise<stri
   return rows.map((r) => r.id);
 };
 
+export const findStuckProcessingReviews = async (olderThanMs: number): Promise<string[]> => {
+  const cutoff = new Date(Date.now() - olderThanMs);
+
+  const rows = await prisma.review.findMany({
+    where: {
+      status: ReviewStatus.PROCESSING,
+      startedAt: { lt: cutoff },
+    },
+    select: { id: true },
+    orderBy: { startedAt: 'asc' },
+  });
+
+  return rows.map((r) => r.id);
+};
+
 export type CompleteReviewRecordInput = {
   reviewId: string;
   expectedAttemptCount: number;

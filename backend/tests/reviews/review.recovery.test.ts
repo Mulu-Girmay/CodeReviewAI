@@ -1,18 +1,31 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
-const { findStuckPendingReviewsMock, getReviewJobMock, enqueueReviewJobMock } = vi.hoisted(() => ({
+const {
+  findStuckPendingReviewsMock,
+  findStuckProcessingReviewsMock,
+  failReviewMock,
+  getReviewJobMock,
+  enqueueReviewJobMock,
+} = vi.hoisted(() => ({
   findStuckPendingReviewsMock: vi.fn(),
+  findStuckProcessingReviewsMock: vi.fn(),
+  failReviewMock: vi.fn(),
   getReviewJobMock: vi.fn(),
   enqueueReviewJobMock: vi.fn(),
 }));
 
 vi.mock('../../src/modules/reviews/review.repository.js', () => ({
   findStuckPendingReviews: findStuckPendingReviewsMock,
+  findStuckProcessingReviews: findStuckProcessingReviewsMock,
 }));
 
 vi.mock('../../src/modules/reviews/review.queue.js', () => ({
   getReviewJob: getReviewJobMock,
   enqueueReviewJob: enqueueReviewJobMock,
+}));
+
+vi.mock('../../src/modules/reviews/review.service.js', () => ({
+  failReview: failReviewMock,
 }));
 
 vi.mock('../../src/infrastructure/logger/winston.js', () => ({
@@ -24,8 +37,26 @@ import { recoverStuckReviews } from '../../src/modules/reviews/review.recovery.j
 describe('recoverStuckReviews', () => {
   beforeEach(() => {
     findStuckPendingReviewsMock.mockReset();
+    findStuckProcessingReviewsMock.mockReset();
+    findStuckProcessingReviewsMock.mockResolvedValue([]);
+    failReviewMock.mockReset();
+    failReviewMock.mockResolvedValue(undefined);
     getReviewJobMock.mockReset();
     enqueueReviewJobMock.mockReset();
+  });
+
+  it('marks stale PROCESSING reviews failed with a timeout message', async () => {
+    findStuckProcessingReviewsMock.mockResolvedValue(['review-1']);
+    findStuckPendingReviewsMock.mockResolvedValue([]);
+
+    await recoverStuckReviews();
+
+    expect(findStuckProcessingReviewsMock).toHaveBeenCalledWith(5 * 60_000);
+    expect(failReviewMock).toHaveBeenCalledWith(
+      'review-1',
+      'TIMEOUT',
+      'Review processing timed out. Please retry the review.',
+    );
   });
 
   it('re-enqueues a PENDING review whose BullMQ job is missing', async () => {

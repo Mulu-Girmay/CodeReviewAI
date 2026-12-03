@@ -1,12 +1,26 @@
+import { FailureReason } from '../../generated/prisma/enums.js';
 import logger from '../../infrastructure/logger/winston.js';
 import { enqueueReviewJob, getReviewJob } from './review.queue.js';
-import { findStuckPendingReviews } from './review.repository.js';
+import { findStuckPendingReviews, findStuckProcessingReviews } from './review.repository.js';
+import { failReview } from './review.service.js';
 
 // Only consider reviews that have been PENDING for at least this long,
 // to avoid racing with brand-new submissions that haven't been enqueued yet.
 const STUCK_THRESHOLD_MS = 30_000;
+const PROCESSING_TIMEOUT_MS = 5 * 60_000;
 
 export async function recoverStuckReviews(): Promise<void> {
+  const stuckProcessingReviewIds = await findStuckProcessingReviews(PROCESSING_TIMEOUT_MS);
+
+  for (const reviewId of stuckProcessingReviewIds) {
+    await failReview(
+      reviewId,
+      FailureReason.TIMEOUT,
+      'Review processing timed out. Please retry the review.',
+    );
+    logger.warn('Recovery: marked stale PROCESSING review as failed', { reviewId });
+  }
+
   const reviewIds = await findStuckPendingReviews(STUCK_THRESHOLD_MS);
 
   if (reviewIds.length === 0) {
