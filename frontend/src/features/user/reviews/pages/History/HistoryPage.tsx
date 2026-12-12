@@ -1,11 +1,15 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import {
   AlertTriangle,
   CheckCircle2,
   Clock3,
   Code2,
   FileCode2,
+  MoreVertical,
+  Pencil,
   Search,
+  Trash2,
   XCircle,
 } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
@@ -14,6 +18,8 @@ import { AppAlert } from '../../../../../components/ui/Alert/AppAlert'
 import { Badge } from '../../../../../components/ui/Badge/AppBadge'
 import { AppButton } from '../../../../../components/ui/Button/AppButton'
 import { AppCard } from '../../../../../components/ui/Card/AppCard'
+import { AppConfirmDialog } from '../../../../../components/ui/confirmDialog/AppConfirmDialog'
+import { AppIconButton } from '../../../../../components/ui/Icon/AppIconButton'
 import { AppInput } from '../../../../../components/ui/Input/AppInput'
 import { AppRelativeTime } from '../../../../../components/ui/RelativeTime/AppRelativeTime'
 import { AppSelect } from '../../../../../components/ui/Selector/AppSelector'
@@ -28,7 +34,12 @@ import {
   languageOptions,
   statusPresentation,
 } from '../../../dashboard/components/datas'
-import { useGetReviewsQuery, type ReviewListItem, type ReviewStatus } from '../../api/reviewApi'
+import {
+  useDeleteReviewMutation,
+  useGetReviewsQuery,
+  type ReviewListItem,
+  type ReviewStatus,
+} from '../../api/reviewApi'
 
 const PAGE_SIZE = 10
 const statusOptions = [
@@ -87,17 +98,132 @@ function ReviewStatusBadge({ status }: { status: ReviewStatus }) {
   )
 }
 
+function HistoryRowActions({
+  review,
+  onEdit,
+  onDelete,
+}: {
+  review: ReviewListItem
+  onEdit: (review: ReviewListItem) => void
+  onDelete: (review: ReviewListItem) => void
+}) {
+  const [isOpen, setIsOpen] = useState(false)
+  const [menuPosition, setMenuPosition] = useState<{ top: number; left: number }>({
+    top: 0,
+    left: 0,
+  })
+  const buttonWrapperRef = useRef<HTMLSpanElement>(null)
+  const menuRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!isOpen) return
+
+    const handleOutsideClick = (event: MouseEvent) => {
+      const target = event.target as Node
+      if (
+        buttonWrapperRef.current &&
+        !buttonWrapperRef.current.contains(target) &&
+        menuRef.current &&
+        !menuRef.current.contains(target)
+      ) {
+        setIsOpen(false)
+      }
+    }
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsOpen(false)
+    }
+
+    const handleScroll = () => setIsOpen(false)
+
+    document.addEventListener('mousedown', handleOutsideClick)
+    document.addEventListener('keydown', handleKeyDown)
+    window.addEventListener('scroll', handleScroll, true)
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick)
+      document.removeEventListener('keydown', handleKeyDown)
+      window.removeEventListener('scroll', handleScroll, true)
+    }
+  }, [isOpen])
+
+  const toggleMenu = () => {
+    if (!isOpen && buttonWrapperRef.current) {
+      const rect = buttonWrapperRef.current.getBoundingClientRect()
+      setMenuPosition({
+        top: rect.bottom + 4,
+        left: Math.max(8, rect.right - 144),
+      })
+    }
+    setIsOpen((current) => !current)
+  }
+
+  return (
+    <>
+      <span ref={buttonWrapperRef} className="inline-flex">
+        <AppIconButton
+          icon={<MoreVertical size={15} />}
+          label={`Actions for ${getReviewName(review)}`}
+          size="sm"
+          aria-haspopup="menu"
+          aria-expanded={isOpen}
+          onClick={toggleMenu}
+        />
+      </span>
+
+      {isOpen &&
+        createPortal(
+          <div
+            ref={menuRef}
+            role="menu"
+            aria-label={`Actions for ${getReviewName(review)}`}
+            style={{ top: menuPosition.top, left: menuPosition.left }}
+            className="fixed z-50 w-36 rounded-lg border border-border bg-surface py-1 shadow-lg"
+          >
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setIsOpen(false)
+                onEdit(review)
+              }}
+              className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs text-text-primary hover:bg-background"
+            >
+              <Pencil size={13} aria-hidden="true" />
+              Edit
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setIsOpen(false)
+                onDelete(review)
+              }}
+              className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs text-danger hover:bg-background"
+            >
+              <Trash2 size={13} aria-hidden="true" />
+              Delete
+            </button>
+          </div>,
+          document.body,
+        )}
+    </>
+  )
+}
+
 export function HistoryPage() {
   const navigate = useNavigate()
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
   const [language, setLanguage] = useState('all')
   const [status, setStatus] = useState<ReviewStatus | 'all'>('all')
+  const [reviewToDelete, setReviewToDelete] = useState<ReviewListItem | null>(null)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
   const { data, isLoading, isError, error, refetch } = useGetReviewsQuery({
     page,
     limit: PAGE_SIZE,
     ...(status === 'all' ? {} : { status }),
   })
+  const [deleteReview, { isLoading: isDeleting }] = useDeleteReviewMutation()
 
   const reviews = data?.data.reviews ?? EMPTY_REVIEWS
   const totalReviews = data?.data.pagination.total ?? 0
@@ -155,10 +281,36 @@ export function HistoryPage() {
         />
       ),
     },
+    {
+      key: 'actions',
+      title: 'Actions',
+      render: (review) => (
+        <HistoryRowActions
+          review={review}
+          onEdit={(selected) => navigate(`/new-review?edit=${selected.id}`)}
+          onDelete={(selected) => {
+            setDeleteError(null)
+            setReviewToDelete(selected)
+          }}
+        />
+      ),
+    },
   ]
 
+  const handleConfirmDelete = async () => {
+    if (!reviewToDelete) return
+    setDeleteError(null)
+
+    try {
+      await deleteReview(reviewToDelete.id).unwrap()
+      setReviewToDelete(null)
+    } catch (requestError: unknown) {
+      setDeleteError(getReviewErrorMessage(requestError))
+    }
+  }
+
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-7">
+    <div className="w-full space-y-7">
       <PageHeader
         title="Review history"
         description="Browse and revisit code reviews you have submitted."
@@ -243,6 +395,32 @@ export function HistoryPage() {
           }}
         />
       </AppCard>
+
+      <AppConfirmDialog
+        isOpen={Boolean(reviewToDelete)}
+        onClose={() => {
+          if (!isDeleting) {
+            setReviewToDelete(null)
+            setDeleteError(null)
+          }
+        }}
+        onConfirm={() => void handleConfirmDelete()}
+        title="Delete this review?"
+        description={
+          reviewToDelete
+            ? `Delete "${getReviewName(reviewToDelete)}"? This permanently removes the review, its source code, and its findings.`
+            : ''
+        }
+        confirmText="Delete review"
+        variant="danger"
+        isLoading={isDeleting}
+      >
+        {deleteError && (
+          <AppAlert variant="danger" className="mt-4">
+            {deleteError}
+          </AppAlert>
+        )}
+      </AppConfirmDialog>
     </div>
   )
 }

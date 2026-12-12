@@ -147,7 +147,7 @@ export function DashboardPage() {
   ]
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-7">
+    <div className="w-full space-y-7">
       <PageHeader
         title={`Welcome back${user?.name ? `, ${user.name.split(' ')[0]}` : ''}`}
         description="Here is an overview of your automated code reviews across your workspace."

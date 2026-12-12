@@ -274,6 +274,7 @@ export const getReviewSource = async (reviewId: string) => {
 
 type CompleteReviewInput = {
   summary: string;
+  fixedCode: string | null;
   findings: AIFinding[];
   provider: string;
   model: string;

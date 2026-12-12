@@ -1,14 +1,17 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { HistoryPage } from './HistoryPage'
 
-const { getReviewsMock } = vi.hoisted(() => ({
+const { getReviewsMock, deleteReviewMock } = vi.hoisted(() => ({
   getReviewsMock: vi.fn(),
+  deleteReviewMock: vi.fn(),
 }))
 
 vi.mock('../../api/reviewApi', () => ({
   useGetReviewsQuery: getReviewsMock,
+  useDeleteReviewMutation: () => [deleteReviewMock, { isLoading: false }],
 }))
 
 const reviews = [
@@ -42,8 +45,11 @@ const reviews = [
 
 function renderPage() {
   return render(
-    <MemoryRouter>
-      <HistoryPage />
+    <MemoryRouter initialEntries={['/history']}>
+      <Routes>
+        <Route path="/history" element={<HistoryPage />} />
+        <Route path="/new-review" element={<p>New review editor</p>} />
+      </Routes>
     </MemoryRouter>,
   )
 }
@@ -51,6 +57,7 @@ function renderPage() {
 describe('HistoryPage', () => {
   beforeEach(() => {
     getReviewsMock.mockReset()
+    deleteReviewMock.mockReset()
     getReviewsMock.mockReturnValue({
       data: {
         message: 'Reviews retrieved successfully',
@@ -63,6 +70,7 @@ describe('HistoryPage', () => {
       isError: false,
       refetch: vi.fn(),
     })
+    deleteReviewMock.mockReturnValue({ unwrap: () => Promise.resolve({}) })
   })
 
   it('shows review history with links to review details', () => {
@@ -112,5 +120,21 @@ describe('HistoryPage', () => {
         status: 'FAILED',
       })
     })
+  })
+
+  it('opens the 3-vertical-dots actions menu to edit or delete a review', async () => {
+    const user = userEvent.setup()
+    renderPage()
+
+    await user.click(screen.getByRole('button', { name: 'Actions for src/auth.ts' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Delete' }))
+
+    expect(screen.getByRole('dialog', { name: 'Delete this review?' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Delete review' }))
+    expect(deleteReviewMock).toHaveBeenCalledWith('review-1')
+
+    await user.click(screen.getByRole('button', { name: 'Actions for src/auth.ts' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Edit' }))
+    expect(await screen.findByText('New review editor')).toBeInTheDocument()
   })
 })

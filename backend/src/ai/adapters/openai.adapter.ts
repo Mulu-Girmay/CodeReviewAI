@@ -7,6 +7,9 @@ const openAIResponseSchema = {
   type: 'object',
   properties: {
     summary: { type: 'string' },
+    fixedCode: {
+      anyOf: [{ type: 'string' }, { type: 'null' }],
+    },
     findings: {
       type: 'array',
       items: {
@@ -51,7 +54,7 @@ const openAIResponseSchema = {
       },
     },
   },
-  required: ['summary', 'findings'],
+  required: ['summary', 'fixedCode', 'findings'],
   additionalProperties: false,
 } as const;
 
@@ -96,6 +99,7 @@ Important rules:
 - If you cannot confidently identify a line range, use null for both lineStart and lineEnd.
 - Return a concise overall summary.
 - Return an empty findings array if no meaningful issues are found.
+- Provide fixedCode as the complete, ready-to-use corrected version of the submitted source code that resolves all reported issues while preserving intended behavior (or null if no changes are needed).
 - Do not execute the submitted code.
 `,
 

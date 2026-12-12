@@ -6,6 +6,7 @@ import { createReviewAIService } from '../../src/modules/reviews/review-ai.servi
 describe('Review AI Service', () => {
   const validResponse = {
     summary: 'The code contains one potential bug.',
+    fixedCode: 'if (value != null) {\n  console.log(value);\n}',
     findings: [
       {
         category: 'BUG' as const,
@@ -51,6 +52,7 @@ describe('Review AI Service', () => {
 
     expect(result).toMatchObject({
       summary: validResponse.summary,
+      fixedCode: validResponse.fixedCode,
       provider: 'mock',
       model: 'mock-v1',
       promptVersion: 'code-review-v1',

@@ -8,6 +8,7 @@ export class MockAIAdapter implements AIProvider {
   async reviewCode(request: AIReviewRequest): Promise<AIReviewResponse> {
     return {
       summary: `Mock review completed for ${request.programmingLanguage}. No actual AI analysis was performed.`,
+      fixedCode: null,
 
       findings: [
         {

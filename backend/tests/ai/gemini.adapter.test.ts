@@ -19,6 +19,7 @@ describe('GeminiAdapter', () => {
 
   const validResponse = {
     summary: 'The code has one potential bug.',
+    fixedCode: 'if (user) { console.log(user); }',
     findings: [
       {
         category: 'BUG',

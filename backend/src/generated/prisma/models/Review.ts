@@ -46,6 +46,7 @@ export type ReviewMinAggregateOutputType = {
   lineCount: number | null;
   attemptCount: number | null;
   summary: string | null;
+  fixedCode: string | null;
   provider: string | null;
   model: string | null;
   promptVersion: string | null;
@@ -69,6 +70,7 @@ export type ReviewMaxAggregateOutputType = {
   lineCount: number | null;
   attemptCount: number | null;
   summary: string | null;
+  fixedCode: string | null;
   provider: string | null;
   model: string | null;
   promptVersion: string | null;
@@ -92,6 +94,7 @@ export type ReviewCountAggregateOutputType = {
   lineCount: number;
   attemptCount: number;
   summary: number;
+  fixedCode: number;
   provider: number;
   model: number;
   promptVersion: number;
@@ -126,6 +129,7 @@ export type ReviewMinAggregateInputType = {
   lineCount?: true;
   attemptCount?: true;
   summary?: true;
+  fixedCode?: true;
   provider?: true;
   model?: true;
   promptVersion?: true;
@@ -149,6 +153,7 @@ export type ReviewMaxAggregateInputType = {
   lineCount?: true;
   attemptCount?: true;
   summary?: true;
+  fixedCode?: true;
   provider?: true;
   model?: true;
   promptVersion?: true;
@@ -172,6 +177,7 @@ export type ReviewCountAggregateInputType = {
   lineCount?: true;
   attemptCount?: true;
   summary?: true;
+  fixedCode?: true;
   provider?: true;
   model?: true;
   promptVersion?: true;
@@ -283,6 +289,7 @@ export type ReviewGroupByOutputType = {
   lineCount: number;
   attemptCount: number;
   summary: string | null;
+  fixedCode: string | null;
   provider: string | null;
   model: string | null;
   promptVersion: string | null;
@@ -326,6 +333,7 @@ export type ReviewWhereInput = {
   lineCount?: Prisma.IntFilter<'Review'> | number;
   attemptCount?: Prisma.IntFilter<'Review'> | number;
   summary?: Prisma.StringNullableFilter<'Review'> | string | null;
+  fixedCode?: Prisma.StringNullableFilter<'Review'> | string | null;
   provider?: Prisma.StringNullableFilter<'Review'> | string | null;
   model?: Prisma.StringNullableFilter<'Review'> | string | null;
   promptVersion?: Prisma.StringNullableFilter<'Review'> | string | null;
@@ -357,6 +365,7 @@ export type ReviewOrderByWithRelationInput = {
   lineCount?: Prisma.SortOrder;
   attemptCount?: Prisma.SortOrder;
   summary?: Prisma.SortOrderInput | Prisma.SortOrder;
+  fixedCode?: Prisma.SortOrderInput | Prisma.SortOrder;
   provider?: Prisma.SortOrderInput | Prisma.SortOrder;
   model?: Prisma.SortOrderInput | Prisma.SortOrder;
   promptVersion?: Prisma.SortOrderInput | Prisma.SortOrder;
@@ -390,6 +399,7 @@ export type ReviewWhereUniqueInput = Prisma.AtLeast<
     lineCount?: Prisma.IntFilter<'Review'> | number;
     attemptCount?: Prisma.IntFilter<'Review'> | number;
     summary?: Prisma.StringNullableFilter<'Review'> | string | null;
+    fixedCode?: Prisma.StringNullableFilter<'Review'> | string | null;
     provider?: Prisma.StringNullableFilter<'Review'> | string | null;
     model?: Prisma.StringNullableFilter<'Review'> | string | null;
     promptVersion?: Prisma.StringNullableFilter<'Review'> | string | null;
@@ -423,6 +433,7 @@ export type ReviewOrderByWithAggregationInput = {
   lineCount?: Prisma.SortOrder;
   attemptCount?: Prisma.SortOrder;
   summary?: Prisma.SortOrderInput | Prisma.SortOrder;
+  fixedCode?: Prisma.SortOrderInput | Prisma.SortOrder;
   provider?: Prisma.SortOrderInput | Prisma.SortOrder;
   model?: Prisma.SortOrderInput | Prisma.SortOrder;
   promptVersion?: Prisma.SortOrderInput | Prisma.SortOrder;
@@ -455,6 +466,7 @@ export type ReviewScalarWhereWithAggregatesInput = {
   lineCount?: Prisma.IntWithAggregatesFilter<'Review'> | number;
   attemptCount?: Prisma.IntWithAggregatesFilter<'Review'> | number;
   summary?: Prisma.StringNullableWithAggregatesFilter<'Review'> | string | null;
+  fixedCode?: Prisma.StringNullableWithAggregatesFilter<'Review'> | string | null;
   provider?: Prisma.StringNullableWithAggregatesFilter<'Review'> | string | null;
   model?: Prisma.StringNullableWithAggregatesFilter<'Review'> | string | null;
   promptVersion?: Prisma.StringNullableWithAggregatesFilter<'Review'> | string | null;
@@ -478,6 +490,7 @@ export type ReviewCreateInput = {
   lineCount: number;
   attemptCount?: number;
   summary?: string | null;
+  fixedCode?: string | null;
   provider?: string | null;
   model?: string | null;
   promptVersion?: string | null;
@@ -506,6 +519,7 @@ export type ReviewUncheckedCreateInput = {
   lineCount: number;
   attemptCount?: number;
   summary?: string | null;
+  fixedCode?: string | null;
   provider?: string | null;
   model?: string | null;
   promptVersion?: string | null;
@@ -533,6 +547,7 @@ export type ReviewUpdateInput = {
   lineCount?: Prisma.IntFieldUpdateOperationsInput | number;
   attemptCount?: Prisma.IntFieldUpdateOperationsInput | number;
   summary?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  fixedCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   provider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   model?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   promptVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -563,6 +578,7 @@ export type ReviewUncheckedUpdateInput = {
   lineCount?: Prisma.IntFieldUpdateOperationsInput | number;
   attemptCount?: Prisma.IntFieldUpdateOperationsInput | number;
   summary?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  fixedCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   provider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   model?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   promptVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -591,6 +607,7 @@ export type ReviewCreateManyInput = {
   lineCount: number;
   attemptCount?: number;
   summary?: string | null;
+  fixedCode?: string | null;
   provider?: string | null;
   model?: string | null;
   promptVersion?: string | null;
@@ -614,6 +631,7 @@ export type ReviewUpdateManyMutationInput = {
   lineCount?: Prisma.IntFieldUpdateOperationsInput | number;
   attemptCount?: Prisma.IntFieldUpdateOperationsInput | number;
   summary?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  fixedCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   provider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   model?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   promptVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -639,6 +657,7 @@ export type ReviewUncheckedUpdateManyInput = {
   lineCount?: Prisma.IntFieldUpdateOperationsInput | number;
   attemptCount?: Prisma.IntFieldUpdateOperationsInput | number;
   summary?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  fixedCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   provider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   model?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   promptVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -673,6 +692,7 @@ export type ReviewCountOrderByAggregateInput = {
   lineCount?: Prisma.SortOrder;
   attemptCount?: Prisma.SortOrder;
   summary?: Prisma.SortOrder;
+  fixedCode?: Prisma.SortOrder;
   provider?: Prisma.SortOrder;
   model?: Prisma.SortOrder;
   promptVersion?: Prisma.SortOrder;
@@ -701,6 +721,7 @@ export type ReviewMaxOrderByAggregateInput = {
   lineCount?: Prisma.SortOrder;
   attemptCount?: Prisma.SortOrder;
   summary?: Prisma.SortOrder;
+  fixedCode?: Prisma.SortOrder;
   provider?: Prisma.SortOrder;
   model?: Prisma.SortOrder;
   promptVersion?: Prisma.SortOrder;
@@ -724,6 +745,7 @@ export type ReviewMinOrderByAggregateInput = {
   lineCount?: Prisma.SortOrder;
   attemptCount?: Prisma.SortOrder;
   summary?: Prisma.SortOrder;
+  fixedCode?: Prisma.SortOrder;
   provider?: Prisma.SortOrder;
   model?: Prisma.SortOrder;
   promptVersion?: Prisma.SortOrder;
@@ -953,6 +975,7 @@ export type ReviewCreateWithoutUserInput = {
   lineCount: number;
   attemptCount?: number;
   summary?: string | null;
+  fixedCode?: string | null;
   provider?: string | null;
   model?: string | null;
   promptVersion?: string | null;
@@ -979,6 +1002,7 @@ export type ReviewUncheckedCreateWithoutUserInput = {
   lineCount: number;
   attemptCount?: number;
   summary?: string | null;
+  fixedCode?: string | null;
   provider?: string | null;
   model?: string | null;
   promptVersion?: string | null;
@@ -1050,6 +1074,7 @@ export type ReviewScalarWhereInput = {
   lineCount?: Prisma.IntFilter<'Review'> | number;
   attemptCount?: Prisma.IntFilter<'Review'> | number;
   summary?: Prisma.StringNullableFilter<'Review'> | string | null;
+  fixedCode?: Prisma.StringNullableFilter<'Review'> | string | null;
   provider?: Prisma.StringNullableFilter<'Review'> | string | null;
   model?: Prisma.StringNullableFilter<'Review'> | string | null;
   promptVersion?: Prisma.StringNullableFilter<'Review'> | string | null;
@@ -1072,6 +1097,7 @@ export type ReviewCreateWithoutSourceInput = {
   lineCount: number;
   attemptCount?: number;
   summary?: string | null;
+  fixedCode?: string | null;
   provider?: string | null;
   model?: string | null;
   promptVersion?: string | null;
@@ -1099,6 +1125,7 @@ export type ReviewUncheckedCreateWithoutSourceInput = {
   lineCount: number;
   attemptCount?: number;
   summary?: string | null;
+  fixedCode?: string | null;
   provider?: string | null;
   model?: string | null;
   promptVersion?: string | null;
@@ -1153,6 +1180,7 @@ export type ReviewUpdateWithoutSourceInput = {
   lineCount?: Prisma.IntFieldUpdateOperationsInput | number;
   attemptCount?: Prisma.IntFieldUpdateOperationsInput | number;
   summary?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  fixedCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   provider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   model?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   promptVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -1182,6 +1210,7 @@ export type ReviewUncheckedUpdateWithoutSourceInput = {
   lineCount?: Prisma.IntFieldUpdateOperationsInput | number;
   attemptCount?: Prisma.IntFieldUpdateOperationsInput | number;
   summary?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  fixedCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   provider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   model?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   promptVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -1208,6 +1237,7 @@ export type ReviewCreateWithoutFindingsInput = {
   lineCount: number;
   attemptCount?: number;
   summary?: string | null;
+  fixedCode?: string | null;
   provider?: string | null;
   model?: string | null;
   promptVersion?: string | null;
@@ -1235,6 +1265,7 @@ export type ReviewUncheckedCreateWithoutFindingsInput = {
   lineCount: number;
   attemptCount?: number;
   summary?: string | null;
+  fixedCode?: string | null;
   provider?: string | null;
   model?: string | null;
   promptVersion?: string | null;
@@ -1289,6 +1320,7 @@ export type ReviewUpdateWithoutFindingsInput = {
   lineCount?: Prisma.IntFieldUpdateOperationsInput | number;
   attemptCount?: Prisma.IntFieldUpdateOperationsInput | number;
   summary?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  fixedCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   provider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   model?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   promptVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -1318,6 +1350,7 @@ export type ReviewUncheckedUpdateWithoutFindingsInput = {
   lineCount?: Prisma.IntFieldUpdateOperationsInput | number;
   attemptCount?: Prisma.IntFieldUpdateOperationsInput | number;
   summary?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  fixedCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   provider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   model?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   promptVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -1344,6 +1377,7 @@ export type ReviewCreateWithoutStatusHistoryInput = {
   lineCount: number;
   attemptCount?: number;
   summary?: string | null;
+  fixedCode?: string | null;
   provider?: string | null;
   model?: string | null;
   promptVersion?: string | null;
@@ -1371,6 +1405,7 @@ export type ReviewUncheckedCreateWithoutStatusHistoryInput = {
   lineCount: number;
   attemptCount?: number;
   summary?: string | null;
+  fixedCode?: string | null;
   provider?: string | null;
   model?: string | null;
   promptVersion?: string | null;
@@ -1425,6 +1460,7 @@ export type ReviewUpdateWithoutStatusHistoryInput = {
   lineCount?: Prisma.IntFieldUpdateOperationsInput | number;
   attemptCount?: Prisma.IntFieldUpdateOperationsInput | number;
   summary?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  fixedCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   provider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   model?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   promptVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -1454,6 +1490,7 @@ export type ReviewUncheckedUpdateWithoutStatusHistoryInput = {
   lineCount?: Prisma.IntFieldUpdateOperationsInput | number;
   attemptCount?: Prisma.IntFieldUpdateOperationsInput | number;
   summary?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  fixedCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   provider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   model?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   promptVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -1480,6 +1517,7 @@ export type ReviewCreateWithoutProviderActivitiesInput = {
   lineCount: number;
   attemptCount?: number;
   summary?: string | null;
+  fixedCode?: string | null;
   provider?: string | null;
   model?: string | null;
   promptVersion?: string | null;
@@ -1507,6 +1545,7 @@ export type ReviewUncheckedCreateWithoutProviderActivitiesInput = {
   lineCount: number;
   attemptCount?: number;
   summary?: string | null;
+  fixedCode?: string | null;
   provider?: string | null;
   model?: string | null;
   promptVersion?: string | null;
@@ -1561,6 +1600,7 @@ export type ReviewUpdateWithoutProviderActivitiesInput = {
   lineCount?: Prisma.IntFieldUpdateOperationsInput | number;
   attemptCount?: Prisma.IntFieldUpdateOperationsInput | number;
   summary?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  fixedCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   provider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   model?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   promptVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -1590,6 +1630,7 @@ export type ReviewUncheckedUpdateWithoutProviderActivitiesInput = {
   lineCount?: Prisma.IntFieldUpdateOperationsInput | number;
   attemptCount?: Prisma.IntFieldUpdateOperationsInput | number;
   summary?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  fixedCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   provider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   model?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   promptVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -1616,6 +1657,7 @@ export type ReviewCreateManyUserInput = {
   lineCount: number;
   attemptCount?: number;
   summary?: string | null;
+  fixedCode?: string | null;
   provider?: string | null;
   model?: string | null;
   promptVersion?: string | null;
@@ -1639,6 +1681,7 @@ export type ReviewUpdateWithoutUserInput = {
   lineCount?: Prisma.IntFieldUpdateOperationsInput | number;
   attemptCount?: Prisma.IntFieldUpdateOperationsInput | number;
   summary?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  fixedCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   provider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   model?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   promptVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -1667,6 +1710,7 @@ export type ReviewUncheckedUpdateWithoutUserInput = {
   lineCount?: Prisma.IntFieldUpdateOperationsInput | number;
   attemptCount?: Prisma.IntFieldUpdateOperationsInput | number;
   summary?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  fixedCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   provider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   model?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   promptVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -1695,6 +1739,7 @@ export type ReviewUncheckedUpdateManyWithoutUserInput = {
   lineCount?: Prisma.IntFieldUpdateOperationsInput | number;
   attemptCount?: Prisma.IntFieldUpdateOperationsInput | number;
   summary?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  fixedCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   provider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   model?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   promptVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -1779,6 +1824,7 @@ export type ReviewSelect<
     lineCount?: boolean;
     attemptCount?: boolean;
     summary?: boolean;
+    fixedCode?: boolean;
     provider?: boolean;
     model?: boolean;
     promptVersion?: boolean;
@@ -1813,6 +1859,7 @@ export type ReviewSelectCreateManyAndReturn<
     lineCount?: boolean;
     attemptCount?: boolean;
     summary?: boolean;
+    fixedCode?: boolean;
     provider?: boolean;
     model?: boolean;
     promptVersion?: boolean;
@@ -1842,6 +1889,7 @@ export type ReviewSelectUpdateManyAndReturn<
     lineCount?: boolean;
     attemptCount?: boolean;
     summary?: boolean;
+    fixedCode?: boolean;
     provider?: boolean;
     model?: boolean;
     promptVersion?: boolean;
@@ -1868,6 +1916,7 @@ export type ReviewSelectScalar = {
   lineCount?: boolean;
   attemptCount?: boolean;
   summary?: boolean;
+  fixedCode?: boolean;
   provider?: boolean;
   model?: boolean;
   promptVersion?: boolean;
@@ -1893,6 +1942,7 @@ export type ReviewOmit<
   | 'lineCount'
   | 'attemptCount'
   | 'summary'
+  | 'fixedCode'
   | 'provider'
   | 'model'
   | 'promptVersion'
@@ -1949,6 +1999,7 @@ export type $ReviewPayload<
       lineCount: number;
       attemptCount: number;
       summary: string | null;
+      fixedCode: string | null;
       provider: string | null;
       model: string | null;
       promptVersion: string | null;
@@ -2570,6 +2621,7 @@ export interface ReviewFieldRefs {
   readonly lineCount: Prisma.FieldRef<'Review', 'Int'>;
   readonly attemptCount: Prisma.FieldRef<'Review', 'Int'>;
   readonly summary: Prisma.FieldRef<'Review', 'String'>;
+  readonly fixedCode: Prisma.FieldRef<'Review', 'String'>;
   readonly provider: Prisma.FieldRef<'Review', 'String'>;
   readonly model: Prisma.FieldRef<'Review', 'String'>;
   readonly promptVersion: Prisma.FieldRef<'Review', 'String'>;

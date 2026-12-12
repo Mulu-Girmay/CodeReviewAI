@@ -4,27 +4,31 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { NewReviewPage } from './NewReview'
 
-const { createReviewMock } = vi.hoisted(() => ({
+const { createReviewMock, getReviewMock } = vi.hoisted(() => ({
   createReviewMock: vi.fn(),
+  getReviewMock: vi.fn(),
 }))
 
 vi.mock('../../api/reviewApi', () => ({
   useCreateReviewMutation: () => [createReviewMock, { isLoading: false }],
+  useGetReviewQuery: getReviewMock,
 }))
 
 describe('NewReviewPage', () => {
   beforeEach(() => {
     localStorage.removeItem('default-review-language')
     createReviewMock.mockReset()
+    getReviewMock.mockReset()
+    getReviewMock.mockReturnValue({ data: undefined })
     createReviewMock.mockReturnValue({
       unwrap: () =>
         Promise.resolve({ message: 'Review created successfully', data: { id: 'review-1' } }),
     })
   })
 
-  function renderPage() {
+  function renderPage(initialEntry = '/new-review') {
     return render(
-      <MemoryRouter>
+      <MemoryRouter initialEntries={[initialEntry]}>
         <Routes>
           <Route path="*" element={<NewReviewPage />} />
           <Route path="/reviews/:reviewId" element={<p>Review details</p>} />
@@ -86,5 +90,43 @@ describe('NewReviewPage', () => {
       programmingLanguage: 'TYPESCRIPT',
       sourceCode: 'print("hello")',
     })
+  })
+
+  it('supports copy, cut, and paste from the source code 3-vertical-dots menu', async () => {
+    const user = userEvent.setup()
+    const writeTextMock = vi.fn().mockResolvedValue(undefined)
+    const readTextMock = vi.fn().mockResolvedValue('const pasted = true;')
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: writeTextMock, readText: readTextMock },
+    })
+
+    renderPage()
+
+    await user.click(screen.getByRole('button', { name: 'Source code actions' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Paste' }))
+    expect(screen.getByRole('textbox', { name: 'Source code' })).toHaveValue('const pasted = true;')
+
+    await user.click(screen.getByRole('button', { name: 'Source code actions' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Cut' }))
+    expect(writeTextMock).toHaveBeenCalledWith('const pasted = true;')
+    expect(screen.getByRole('textbox', { name: 'Source code' })).toHaveValue('')
+  })
+
+  it('pre-fills source code and language when editing an existing review', () => {
+    getReviewMock.mockReturnValue({
+      data: {
+        data: {
+          id: 'review-1',
+          programmingLanguage: 'PYTHON',
+          source: { sourceCode: 'print("edit me")' },
+        },
+      },
+    })
+
+    renderPage('/new-review?edit=review-1')
+
+    expect(screen.getByLabelText(/Target language/)).toHaveValue('PYTHON')
+    expect(screen.getByRole('textbox', { name: 'Source code' })).toHaveValue('print("edit me")')
   })
 })

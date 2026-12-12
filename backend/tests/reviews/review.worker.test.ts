@@ -102,6 +102,7 @@ describe('reviewWorker', () => {
 
   const aiResult = {
     summary: 'The code looks good.',
+    fixedCode: null,
     findings: [],
     provider: 'mock',
     model: 'mock-v1',

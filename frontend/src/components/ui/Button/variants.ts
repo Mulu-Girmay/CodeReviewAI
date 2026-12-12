@@ -1,7 +1,7 @@
 import type { ButtonVariant, ButtonSize } from './type'
 
 export const variantStyles: Record<ButtonVariant, string> = {
-  primary: 'bg-primary text-white hover:bg-primary-hover',
+  primary: 'bg-primary text-white dark:text-black hover:bg-primary-hover',
 
   secondary: 'border border-border bg-surface text-text-primary hover:bg-background',
 

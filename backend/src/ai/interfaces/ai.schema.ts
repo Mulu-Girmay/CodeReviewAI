@@ -44,6 +44,14 @@ export const AIFindingSchema = z
 export const AIReviewResponseSchema = z
   .object({
     summary: z.string().trim().min(1),
+    fixedCode: z
+      .string()
+      .nullable()
+      .optional()
+      .transform((value) => {
+        if (typeof value !== 'string') return null;
+        return value.trim().length === 0 ? null : value;
+      }),
     findings: z.array(AIFindingSchema),
   })
   .strict(); //rejects unexpected properties instead of silently accepting them.

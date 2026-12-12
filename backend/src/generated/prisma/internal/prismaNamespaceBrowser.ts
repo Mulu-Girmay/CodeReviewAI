@@ -111,6 +111,7 @@ export const ReviewScalarFieldEnum = {
   lineCount: 'lineCount',
   attemptCount: 'attemptCount',
   summary: 'summary',
+  fixedCode: 'fixedCode',
   provider: 'provider',
   model: 'model',
   promptVersion: 'promptVersion',

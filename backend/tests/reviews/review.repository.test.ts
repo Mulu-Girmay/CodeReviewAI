@@ -207,6 +207,7 @@ describe('createReviewRecord', () => {
         lineCount: true,
         attemptCount: true,
         summary: true,
+        fixedCode: true,
         provider: true,
         model: true,
         failureReason: true,
@@ -457,6 +458,8 @@ describe('createReviewRecord', () => {
         failureReason: null,
         failureMessage: null,
         startedAt: null,
+        summary: null,
+        fixedCode: null,
       },
     });
     expect(transactionClientMock.reviewStatusHistory.create).toHaveBeenCalledWith({

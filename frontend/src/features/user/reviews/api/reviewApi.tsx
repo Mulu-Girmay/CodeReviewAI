@@ -66,6 +66,7 @@ export interface ReviewDetail extends ReviewListItem {
   attemptCount: number
   provider: string | null
   model: string | null
+  fixedCode: string | null
   failureReason: string | null
   failureMessage: string | null
   expiresAt: string

@@ -32,6 +32,7 @@ const review = {
   status: 'COMPLETED' as const,
   lineCount: 3,
   summary: 'One potential security issue was found.',
+  fixedCode: 'const first = 1;\nconst second = 2;\nconst safe = query("SELECT ?", [value]);',
   attemptCount: 1,
   provider: 'Test provider',
   model: 'test-model',
@@ -83,6 +84,7 @@ function renderPage() {
       <Routes>
         <Route path="/reviews/:reviewId" element={<ReviewDetailsPage />} />
         <Route path="/reviews" element={<p>Review history</p>} />
+        <Route path="/new-review" element={<p>New review editor</p>} />
       </Routes>
     </MemoryRouter>,
   )
@@ -105,7 +107,15 @@ describe('ReviewDetailsPage', () => {
     deleteReviewMock.mockReturnValue({ unwrap: () => Promise.resolve({}) })
   })
 
-  it('shows review status, findings, submitted source, and status history', () => {
+  it('collapses status history when completed, opens fixed code modal on click, and provides clipboard actions', async () => {
+    const user = userEvent.setup()
+    const writeTextMock = vi.fn().mockResolvedValue(undefined)
+    const readTextMock = vi.fn().mockResolvedValue('pasted fixed snippet')
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: writeTextMock, readText: readTextMock },
+    })
+
     renderPage()
 
     expect(screen.getByRole('heading', { level: 1, name: 'src/auth.ts' })).toBeInTheDocument()
@@ -114,14 +124,47 @@ describe('ReviewDetailsPage', () => {
     expect(screen.getByRole('textbox', { name: 'Reviewed source code' })).toHaveValue(
       review.source.sourceCode,
     )
+
+    // Status history is collapsed by default when COMPLETED and expands on toggle
+    const historyToggle = screen.getByRole('button', { name: /Review status history/i })
+    expect(historyToggle).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByText('Review submitted')).not.toBeInTheDocument()
+    await user.click(historyToggle)
+    expect(historyToggle).toHaveAttribute('aria-expanded', 'true')
     expect(screen.getByText('Review submitted')).toBeInTheDocument()
+
+    // Fixed code is hidden at top until clicked, then pops up in a modal with Copy/Cut/Paste menu
+    expect(screen.queryByRole('textbox', { name: 'Fixed source code' })).not.toBeInTheDocument()
+    await user.click(
+      screen.getByRole('button', { name: /View fixed code that solves all issues/i }),
+    )
+    expect(screen.getByRole('textbox', { name: 'Fixed source code' })).toHaveValue(review.fixedCode)
+
+    // Open 3-vertical-dots menu on Fixed code and test Cut & Paste
+    await user.click(screen.getByRole('button', { name: 'Fixed code actions' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Cut' }))
+    expect(writeTextMock).toHaveBeenCalledWith(review.fixedCode)
+    expect(screen.getByRole('textbox', { name: 'Fixed source code' })).toHaveValue('')
+
+    await user.click(screen.getByRole('button', { name: 'Fixed code actions' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Paste' }))
+    expect(screen.getByRole('textbox', { name: 'Fixed source code' })).toHaveValue(
+      'pasted fixed snippet',
+    )
+
+    // Issues list also has Copy icon and 3-vertical-dots menu
+    await user.click(screen.getByRole('button', { name: 'Actions for Potential SQL injection' }))
+    expect(screen.getByRole('menuitem', { name: 'Copy' })).toBeInTheDocument()
+    expect(screen.getByRole('menuitem', { name: 'Cut' })).toBeInTheDocument()
+    expect(screen.getByRole('menuitem', { name: 'Paste' })).toBeInTheDocument()
+
     expect(getReviewMock).toHaveBeenCalledWith(
       'review-123',
       expect.objectContaining({ pollingInterval: 0 }),
     )
   })
 
-  it('keeps refreshing while the review is still processing', () => {
+  it('keeps refreshing and leaves status history expanded while processing', () => {
     getReviewStateMock.mockReturnValue({
       data: { data: { ...review, status: 'PROCESSING' } },
     })
@@ -134,6 +177,10 @@ describe('ReviewDetailsPage', () => {
 
     renderPage()
 
+    expect(screen.getByRole('button', { name: /Review status history/i })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    )
     expect(getReviewMock).toHaveBeenCalledWith(
       'review-123',
       expect.objectContaining({ pollingInterval: 2500 }),
@@ -160,5 +207,16 @@ describe('ReviewDetailsPage', () => {
 
     expect(await screen.findByText('Review history')).toBeInTheDocument()
     expect(deleteReviewMock).toHaveBeenCalledWith('review-123')
+  })
+
+  it('navigates to the new review page from the New review button and applies dark:text-black', async () => {
+    const user = userEvent.setup()
+    renderPage()
+
+    const newReviewButton = screen.getByRole('button', { name: 'New review' })
+    expect(newReviewButton).toHaveClass('dark:text-black')
+
+    await user.click(newReviewButton)
+    expect(await screen.findByText('New review editor')).toBeInTheDocument()
   })
 })

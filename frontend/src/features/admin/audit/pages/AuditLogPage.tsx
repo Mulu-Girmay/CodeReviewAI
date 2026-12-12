@@ -209,7 +209,7 @@ export function AuditLogPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-7">
+    <div className="w-full space-y-7">
       <PageHeader
         title="System audit log"
         description="Review administrative and account events recorded by the application."

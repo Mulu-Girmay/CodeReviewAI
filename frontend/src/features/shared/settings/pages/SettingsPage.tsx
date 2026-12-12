@@ -27,7 +27,7 @@ export function SettingsPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-7">
+    <div className="w-full space-y-7">
       <PageHeader
         title="Account & system settings"
         description="Manage your account and preferences for your CodeReview AI experience."

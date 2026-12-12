@@ -174,6 +174,10 @@ export const transitionReviewRecord = async (
           input.newStatus === ReviewStatus.FAILED ? (input.failureMessage ?? null) : null,
         ...(input.newStatus === ReviewStatus.PENDING && {
           startedAt: null,
+          ...(input.expectedStatus === ReviewStatus.FAILED && {
+            summary: null,
+            fixedCode: null,
+          }),
         }),
         ...(input.newStatus === ReviewStatus.COMPLETED && {
           summary: input.summary,
@@ -257,6 +261,7 @@ export const findReviewForUser = async (reviewId: string, userId: string) => {
       lineCount: true,
       attemptCount: true,
       summary: true,
+      fixedCode: true,
       provider: true,
       model: true,
       failureReason: true,
@@ -349,6 +354,7 @@ export type CompleteReviewRecordInput = {
   reviewId: string;
   expectedAttemptCount: number;
   summary: string;
+  fixedCode: string | null;
   provider: string;
   model: string;
   promptVersion: string;
@@ -373,6 +379,7 @@ export const completeReviewRecord = async (
       data: {
         status: ReviewStatus.COMPLETED,
         summary: input.summary,
+        fixedCode: input.fixedCode,
         provider: input.provider,
         model: input.model,
         promptVersion: input.promptVersion,

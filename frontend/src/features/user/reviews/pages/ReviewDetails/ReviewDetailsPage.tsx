@@ -4,10 +4,14 @@ import {
   ArrowLeft,
   Check,
   CheckCircle2,
+  ChevronDown,
+  ChevronRight,
   Clock3,
+  Code2,
   Download,
   FileCode2,
   RotateCcw,
+  Sparkles,
   Trash2,
 } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
@@ -24,6 +28,7 @@ import { AppTabs } from '../../../../../components/ui/Tabs/AppTabs'
 import type { TabItem } from '../../../../../components/ui/Tabs/types'
 import { AppSpinner } from '../../../../../components/feedback/Spinner/AppSpinner'
 import { CodeEditor } from '../../components/CodeEditor'
+import { CodeClipboardMenu } from '../../components/CodeClipboardMenu'
 import {
   useDeleteReviewMutation,
   useGetReviewQuery,
@@ -165,27 +170,39 @@ function FindingCard({
   finding: ReviewFinding
   onSelect: (finding: ReviewFinding) => void
 }) {
+  const [suggestedCodeDraft, setSuggestedCodeDraft] = useState(finding.suggestedCode ?? '')
+  const clipboardValue = suggestedCodeDraft || `${finding.title}\n${finding.recommendation}`
+
   return (
     <AppCard padding="md" className="space-y-3">
-      <button
-        type="button"
-        onClick={() => onSelect(finding)}
-        className="flex w-full items-start justify-between gap-3 text-left"
-      >
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <Badge variant={severityVariant[finding.severity]} size="sm">
-            {finding.severity}
-          </Badge>
-          <Badge size="sm">{finding.category.replace('_', ' ')}</Badge>
-          <span className="text-xs text-text-secondary">{getFindingLineLabel(finding)}</span>
-          {finding.locationUnverified && (
-            <Badge variant="warning" size="sm">
-              Location unverified
+      <div className="flex items-start justify-between gap-3">
+        <button
+          type="button"
+          onClick={() => onSelect(finding)}
+          className="flex min-w-0 flex-1 items-start justify-between gap-3 text-left"
+        >
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <Badge variant={severityVariant[finding.severity]} size="sm">
+              {finding.severity}
             </Badge>
-          )}
-        </div>
-        <span className="sr-only">Show this finding in source</span>
-      </button>
+            <Badge size="sm">{finding.category.replace('_', ' ')}</Badge>
+            <span className="text-xs text-text-secondary">{getFindingLineLabel(finding)}</span>
+            {finding.locationUnverified && (
+              <Badge variant="warning" size="sm">
+                Location unverified
+              </Badge>
+            )}
+          </div>
+          <span className="sr-only">Show this finding in source</span>
+        </button>
+        <CodeClipboardMenu
+          value={clipboardValue}
+          copyLabel={`Copy snippet for ${finding.title}`}
+          menuLabel={`Actions for ${finding.title}`}
+          onCut={() => setSuggestedCodeDraft('')}
+          onPaste={(text) => setSuggestedCodeDraft(text)}
+        />
+      </div>
       <div>
         <h3 className="font-semibold text-text-primary">{finding.title}</h3>
         <p className="mt-1 text-sm leading-6 text-text-secondary">{finding.description}</p>
@@ -196,9 +213,9 @@ function FindingCard({
         </summary>
         <p className="mt-2 text-sm leading-6 text-text-secondary">{finding.recommendation}</p>
       </details>
-      {finding.suggestedCode && (
+      {suggestedCodeDraft && (
         <pre className="overflow-x-auto rounded-md bg-background p-3 font-mono text-xs text-text-primary">
-          <code>{finding.suggestedCode}</code>
+          <code>{suggestedCodeDraft}</code>
         </pre>
       )}
       {finding.explanation && (
@@ -215,11 +232,80 @@ function FindingCard({
   )
 }
 
+function FixedCodeModal({
+  isOpen,
+  onClose,
+  fixedCode,
+  language,
+}: {
+  isOpen: boolean
+  onClose: () => void
+  fixedCode: string
+  language: ReviewDetail['programmingLanguage']
+}) {
+  const [draft, setDraft] = useState(fixedCode)
+  const [prevFixedCode, setPrevFixedCode] = useState(fixedCode)
+
+  if (fixedCode !== prevFixedCode) {
+    setPrevFixedCode(fixedCode)
+    setDraft(fixedCode)
+  }
+
+  return (
+    <AppModal
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Fixed code"
+      subtitle={`${languageLabels[language]} · Complete corrected code solving all reported issues`}
+      size="xl"
+      footer={
+        <>
+          {draft !== fixedCode && (
+            <AppButton type="button" variant="ghost" onClick={() => setDraft(fixedCode)}>
+              Reset
+            </AppButton>
+          )}
+          <AppButton type="button" variant="secondary" onClick={onClose}>
+            Close
+          </AppButton>
+        </>
+      }
+    >
+      <div className="overflow-hidden rounded-lg border border-border">
+        <div className="flex items-center justify-between border-b border-border bg-background px-3 py-2">
+          <div className="flex items-center gap-2">
+            <Badge variant="success" size="sm">
+              All issues resolved
+            </Badge>
+            <span className="text-xs text-text-secondary">{draft.split('\n').length} lines</span>
+          </div>
+          <CodeClipboardMenu
+            value={draft}
+            copyLabel="Copy fixed code"
+            menuLabel="Fixed code actions"
+            onCut={() => setDraft('')}
+            onPaste={(text) => setDraft(text)}
+          />
+        </div>
+        <CodeEditor
+          aria-label="Fixed source code"
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+          className="min-h-[24rem]"
+        />
+      </div>
+    </AppModal>
+  )
+}
+
 function ReviewResults({ review }: { review: ReviewDetail }) {
   const [severityFilter, setSeverityFilter] = useState<SeverityFilter>('ALL')
   const [search, setSearch] = useState('')
   const [sort, setSort] = useState('severity')
+  const [isFixedCodeOpen, setIsFixedCodeOpen] = useState(false)
+  const [historyOverride, setHistoryOverride] = useState<boolean | null>(null)
   const sourceEditorRef = useRef<HTMLTextAreaElement>(null)
+  const isHistoryExpanded = historyOverride ?? review.status !== 'COMPLETED'
 
   const severityCounts = useMemo(
     () =>
@@ -298,6 +384,31 @@ function ReviewResults({ review }: { review: ReviewDetail }) {
           <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-text-secondary">
             {review.summary}
           </p>
+          {review.status === 'COMPLETED' && review.fixedCode && (
+            <div className="mt-3 border-t border-border pt-3">
+              <button
+                type="button"
+                onClick={() => setIsFixedCodeOpen(true)}
+                className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+              >
+                <Sparkles size={15} aria-hidden="true" />
+                View fixed code that solves all issues →
+              </button>
+            </div>
+          )}
+        </AppCard>
+      )}
+
+      {!review.summary && review.status === 'COMPLETED' && review.fixedCode && (
+        <AppCard padding="md">
+          <button
+            type="button"
+            onClick={() => setIsFixedCodeOpen(true)}
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+          >
+            <Sparkles size={15} aria-hidden="true" />
+            View fixed code that solves all issues →
+          </button>
         </AppCard>
       )}
 
@@ -396,11 +507,36 @@ function ReviewResults({ review }: { review: ReviewDetail }) {
             )}
           </AppCard>
           <AppCard padding="md">
-            <h2 className="mb-3 text-sm font-semibold text-text-primary">Review status history</h2>
-            <StatusHistory review={review} />
+            <button
+              type="button"
+              aria-expanded={isHistoryExpanded}
+              onClick={() => setHistoryOverride(!isHistoryExpanded)}
+              className="flex w-full items-center justify-between text-left"
+            >
+              <h2 className="text-sm font-semibold text-text-primary">Review status history</h2>
+              {isHistoryExpanded ? (
+                <ChevronDown size={16} className="text-text-secondary" aria-hidden="true" />
+              ) : (
+                <ChevronRight size={16} className="text-text-secondary" aria-hidden="true" />
+              )}
+            </button>
+            {isHistoryExpanded && (
+              <div className="mt-3">
+                <StatusHistory review={review} />
+              </div>
+            )}
           </AppCard>
         </aside>
       </div>
+
+      {review.fixedCode && (
+        <FixedCodeModal
+          isOpen={isFixedCodeOpen}
+          onClose={() => setIsFixedCodeOpen(false)}
+          fixedCode={review.fixedCode}
+          language={review.programmingLanguage}
+        />
+      )}
     </div>
   )
 }
@@ -473,7 +609,7 @@ export function ReviewDetailsPage() {
   const currentStatus = statusPresentation[review.status]
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-5">
+    <div className="w-full space-y-5">
       <Link
         to="/dashboard"
         className="inline-flex items-center gap-2 text-sm font-medium text-text-secondary hover:text-text-primary"
@@ -487,6 +623,13 @@ export function ReviewDetailsPage() {
         description={`${languageLabels[review.programmingLanguage]} · ${review.lineCount} lines · Submitted ${new Date(review.createdAt).toLocaleString()}`}
         action={
           <div className="flex flex-wrap gap-2">
+            <AppButton
+              type="button"
+              leftIcon={<Code2 size={15} />}
+              onClick={() => navigate('/new-review')}
+            >
+              New review
+            </AppButton>
             <AppButton
               type="button"
               variant="secondary"

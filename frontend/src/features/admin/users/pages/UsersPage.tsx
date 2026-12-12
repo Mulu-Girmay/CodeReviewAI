@@ -344,7 +344,7 @@ export function UsersPage() {
   ]
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-7">
+    <div className="w-full space-y-7">
       <PageHeader
         title="Users & permissions"
         description="Manage workspace accounts, roles, and access status. Review source code remains scoped to its owner."

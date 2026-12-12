@@ -17,6 +17,7 @@ const validFinding = {
 
 const validResponse = {
   summary: 'The code has one potential bug.',
+  fixedCode: 'if (price < 0) throw new Error("Invalid price");',
   findings: [validFinding],
 };
 
@@ -103,6 +104,22 @@ describe('AIReviewResponseSchema', () => {
     });
 
     expect(result.success).toBe(false);
+  });
+
+  it('should accept null or whitespace-only fixedCode by normalizing to null', () => {
+    const withNull = AIReviewResponseSchema.parse({
+      summary: 'No changes needed.',
+      fixedCode: null,
+      findings: [],
+    });
+    const withBlank = AIReviewResponseSchema.parse({
+      summary: 'No changes needed.',
+      fixedCode: '   \n ',
+      findings: [],
+    });
+
+    expect(withNull.fixedCode).toBeNull();
+    expect(withBlank.fixedCode).toBeNull();
   });
 
   it('should reject an invalid finding', () => {

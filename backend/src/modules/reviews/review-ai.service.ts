@@ -20,6 +20,7 @@ export function createReviewAIService(gateway: AIGateway = createAIGateway()) {
     // 4. Return everything needed to complete the review.
     return {
       summary: validatedResponse.summary,
+      fixedCode: validatedResponse.fixedCode,
       findings,
       provider: result.provider,
       model: result.model,

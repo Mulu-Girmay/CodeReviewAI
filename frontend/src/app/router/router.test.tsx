@@ -21,7 +21,9 @@ vi.mock('../../features/user/reviews/api/reviewApi', () => ({
     isError: false,
     refetch: vi.fn(),
   }),
+  useGetReviewQuery: () => ({ data: undefined }),
   useCreateReviewMutation: () => [vi.fn(), { isLoading: false }],
+  useDeleteReviewMutation: () => [vi.fn(), { isLoading: false }],
 }))
 
 vi.mock('../../features/admin/api/adminApi', () => ({

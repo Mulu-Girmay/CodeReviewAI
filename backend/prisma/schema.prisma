@@ -134,6 +134,7 @@ model Review {
   attemptCount Int    @default(0)
 
   summary       String? @db.Text
+  fixedCode     String? @db.Text
   provider      String? @db.VarChar(100)
   model         String? @db.VarChar(150)
   promptVersion String? @db.VarChar(50)

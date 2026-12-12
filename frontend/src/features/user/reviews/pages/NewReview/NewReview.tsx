@@ -1,8 +1,8 @@
-import { useRef, useState, type ChangeEvent } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Code2, Trash2 } from 'lucide-react'
 import { useForm, useWatch } from 'react-hook-form'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { AppAlert } from '../../../../../components/ui/Alert/AppAlert'
 import { PageHeader } from '../../../../../components/layout/PageHeader/AppPageHeader'
 import { AppButton } from '../../../../../components/ui/Button/AppButton'
@@ -15,7 +15,8 @@ import {
   reviewLanguageOptions,
 } from '../../../../shared/settings/reviewPreferences'
 import { CodeEditor } from '../../components/CodeEditor'
-import { useCreateReviewMutation } from '../../api/reviewApi'
+import { CodeClipboardMenu } from '../../components/CodeClipboardMenu'
+import { useCreateReviewMutation, useGetReviewQuery } from '../../api/reviewApi'
 import {
   MAX_SOURCE_CODE_BYTES,
   reviewSubmissionSchema,
@@ -42,6 +43,11 @@ function getErrorMessage(error: unknown): string {
 export function NewReviewPage() {
   const [createReview, { isLoading }] = useCreateReviewMutation()
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const editReviewId = searchParams.get('edit') ?? ''
+  const { data: editReviewData } = useGetReviewQuery(editReviewId, {
+    skip: !editReviewId,
+  })
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [successMessage, setSuccessMessage] = useState<string | null>(null)
   const [selectedFileName, setSelectedFileName] = useState<string | null>(null)
@@ -65,6 +71,19 @@ export function NewReviewPage() {
     mode: 'onBlur',
     reValidateMode: 'onChange',
   })
+
+  const editReview = editReviewData?.data
+  useEffect(() => {
+    if (!editReview) return
+
+    unregister('fileName')
+    setValue('inputType', 'PASTE', { shouldDirty: false })
+    setValue('programmingLanguage', editReview.programmingLanguage, { shouldDirty: false })
+    setValue('sourceCode', editReview.source?.sourceCode ?? '', {
+      shouldDirty: false,
+      shouldValidate: true,
+    })
+  }, [editReview, setValue, unregister])
 
   const inputType = useWatch({ control, name: 'inputType' })
   const sourceCode = useWatch({ control, name: 'sourceCode' })
@@ -131,6 +150,13 @@ export function NewReviewPage() {
     setSuccessMessage(null)
   }
 
+  const handlePasteSource = (text: string) => {
+    setValue('sourceCode', text, { shouldDirty: true, shouldValidate: true })
+    clearErrors('sourceCode')
+    setErrorMessage(null)
+    setSuccessMessage(null)
+  }
+
   const onSubmit = async (values: ReviewSubmission) => {
     setErrorMessage(null)
     setSuccessMessage(null)
@@ -183,16 +209,25 @@ export function NewReviewPage() {
                   }`}
               </span>
             </div>
-            <AppButton
-              type="button"
-              variant="ghost"
-              size="sm"
-              leftIcon={<Trash2 size={14} aria-hidden="true" />}
-              disabled={!hasSourceCode && !selectedFileName}
-              onClick={handleClearSource}
-            >
-              Clear
-            </AppButton>
+            <div className="flex items-center gap-1">
+              <CodeClipboardMenu
+                value={sourceCode}
+                copyLabel="Copy source code"
+                menuLabel="Source code actions"
+                onCut={handleClearSource}
+                onPaste={handlePasteSource}
+              />
+              <AppButton
+                type="button"
+                variant="ghost"
+                size="sm"
+                leftIcon={<Trash2 size={14} aria-hidden="true" />}
+                disabled={!hasSourceCode && !selectedFileName}
+                onClick={handleClearSource}
+              >
+                Clear
+              </AppButton>
+            </div>
           </div>
           <CodeEditor
             {...sourceCodeField}
@@ -277,7 +312,7 @@ export function NewReviewPage() {
   ]
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-6">
+    <div className="w-full space-y-6">
       <PageHeader
         title="New Code Review"
         description="Analyze source code for security vulnerabilities, reliability issues, and quality."
