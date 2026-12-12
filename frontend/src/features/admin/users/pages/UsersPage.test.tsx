@@ -25,7 +25,6 @@ const currentAdmin = {
   email: 'admin@example.com',
   role: 'ADMINISTRATOR' as const,
   status: 'ACTIVE' as const,
-  emailVerifiedAt: '2026-01-01T00:00:00.000Z',
   createdAt: '2026-01-01T00:00:00.000Z',
   updatedAt: '2026-01-01T00:00:00.000Z',
   lastLoginAt: null,
@@ -38,7 +37,6 @@ const developer = {
   name: 'Dev User',
   email: 'dev@example.com',
   role: 'DEVELOPER' as const,
-  emailVerifiedAt: null,
   lastLoginAt: '2026-11-30T12:00:00.000Z',
   _count: { reviews: 4 },
 }
@@ -46,7 +44,6 @@ const developer = {
 const stats = {
   totalUsers: 2,
   activeUsers: 2,
-  pendingUsers: 0,
   disabledUsers: 0,
   totalReviews: 5,
 }
@@ -102,7 +99,6 @@ describe('UsersPage', () => {
     expect(screen.getByRole('heading', { name: 'Users & permissions' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Create user' })).toBeInTheDocument()
     expect(screen.getByText('dev@example.com')).toBeInTheDocument()
-    expect(screen.getByText('Pending')).toBeInTheDocument()
     expect(screen.getByText('4')).toBeInTheDocument()
     expect(
       within(screen.getByRole('region', { name: 'User overview' })).getByText('5'),
@@ -129,7 +125,7 @@ describe('UsersPage', () => {
         role: 'DEVELOPER',
       })
     })
-    expect(await screen.findByText('Invitation sent to new@example.com.')).toBeInTheDocument()
+    expect(await screen.findByText('Account created for new@example.com.')).toBeInTheDocument()
   })
 
   it('confirms before disabling another user', async () => {

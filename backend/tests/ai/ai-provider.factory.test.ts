@@ -23,7 +23,7 @@ describe('AI Provider Factory', () => {
 
     expect(AIReviewResponseSchema.safeParse(response).success).toBe(true);
   });
-  it('should fall back to mock when the selected provider has no API key', async () => {
+  it('should not fall back to mock when no real provider has an API key', async () => {
     vi.resetModules();
 
     vi.doMock('../../src/config/environment.js', () => ({
@@ -33,14 +33,37 @@ describe('AI Provider Factory', () => {
         OPENAI_MODEL: 'test-model',
         GEMINI_API_KEY: undefined,
         GEMINI_MODEL: 'test-model',
+        AI_TIMEOUT_MS: 60_000,
+      },
+    }));
+
+    const { createAIGateway } = await import('../../src/ai/gateway/ai-provider.factory.js');
+
+    expect(() => createAIGateway()).toThrow('At least one AI provider must be configured');
+
+    vi.doUnmock('../../src/config/environment.js');
+    vi.resetModules();
+  });
+
+  it('should fall back to another configured real provider when the primary key is missing', async () => {
+    vi.resetModules();
+
+    vi.doMock('../../src/config/environment.js', () => ({
+      env: {
+        AI_PROVIDER: 'openai',
+        OPENAI_API_KEY: '',
+        OPENAI_MODEL: 'test-model',
+        GEMINI_API_KEY: 'test-gemini-key',
+        GEMINI_MODEL: 'gemini-3.8-flash',
+        AI_TIMEOUT_MS: 60_000,
       },
     }));
 
     const { createAIGateway } = await import('../../src/ai/gateway/ai-provider.factory.js');
 
     expect(createAIGateway().getProviderInfo()).toEqual({
-      provider: 'mock',
-      model: 'mock-v1',
+      provider: 'gemini',
+      model: 'gemini-3.8-flash',
     });
 
     vi.doUnmock('../../src/config/environment.js');

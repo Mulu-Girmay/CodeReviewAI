@@ -11,8 +11,6 @@ export const findUserByEmail = async (email: string) => {
 export const createUser = async (
   input: Pick<RegisterInput, 'name' | 'email'> & {
     passwordHash: string;
-    verificationTokenHash: string;
-    verificationTokenExpiresAt: Date;
     role: 'DEVELOPER' | 'ADMINISTRATOR';
     mustChangePassword: boolean;
   },
@@ -23,10 +21,9 @@ export const createUser = async (
       email: input.email,
       passwordHash: input.passwordHash,
       role: input.role,
-      status: 'PENDING_VERIFICATION',
+      status: 'ACTIVE',
       mustChangePassword: input.mustChangePassword,
-      emailVerificationTokenHash: input.verificationTokenHash,
-      emailVerificationExpiresAt: input.verificationTokenExpiresAt,
+      emailVerifiedAt: new Date(),
     },
   });
 };
@@ -107,55 +104,6 @@ export const revokeRefreshTokenFamily = async (familyId: string) => {
 export const findUserById = async (userId: string) => {
   return prisma.user.findUnique({
     where: { id: userId },
-  });
-};
-export const saveVerificationToken = async (userId: string, tokenHash: string, expiresAt: Date) => {
-  return prisma.user.update({
-    where: { id: userId },
-    data: {
-      emailVerificationTokenHash: tokenHash,
-      emailVerificationExpiresAt: expiresAt,
-    },
-  });
-};
-export const findUserByVerificationToken = async (tokenHash: string) => {
-  return prisma.user.findFirst({
-    where: { emailVerificationTokenHash: tokenHash },
-  });
-};
-export const verifyUserEmail = async (userId: string, tokenHash: string) => {
-  return prisma.user.updateMany({
-    where: {
-      id: userId,
-      status: 'PENDING_VERIFICATION',
-      emailVerificationTokenHash: tokenHash,
-      emailVerificationExpiresAt: {
-        gt: new Date(),
-      },
-    },
-    data: {
-      emailVerifiedAt: new Date(),
-      status: 'ACTIVE',
-      emailVerificationTokenHash: null,
-      emailVerificationExpiresAt: null,
-    },
-  });
-};
-
-export const updateVerificationToken = async (
-  userId: string,
-  tokenHash: string,
-  expiresAt: Date,
-) => {
-  return prisma.user.updateMany({
-    where: {
-      id: userId,
-      status: 'PENDING_VERIFICATION',
-    },
-    data: {
-      emailVerificationTokenHash: tokenHash,
-      emailVerificationExpiresAt: expiresAt,
-    },
   });
 };
 

@@ -234,6 +234,7 @@ describe('createReview', () => {
         transitionedAt: expect.any(Date),
       }),
     );
+    expect(enqueueReviewJobMock).toHaveBeenCalledWith('review-123');
   });
 
   it.each([

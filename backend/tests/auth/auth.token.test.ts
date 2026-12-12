@@ -9,20 +9,10 @@ import {
 } from '../../src/modules/auth/auth.token.js';
 
 import { env } from '../../src/config/environment.js';
-import { getVerificationTokenExpiry } from '../../src/modules/auth/auth.verification-token.js';
 
 describe('Auth Token Service', () => {
   const userId = 'user-123';
   const userRole = 'DEVELOPER';
-
-  it('expires verification tokens after 15 minutes', () => {
-    const before = Date.now();
-    const expiresAt = getVerificationTokenExpiry().getTime();
-    const after = Date.now();
-
-    expect(expiresAt).toBeGreaterThanOrEqual(before + 15 * 60 * 1000);
-    expect(expiresAt).toBeLessThanOrEqual(after + 15 * 60 * 1000);
-  });
 
   describe('Access token', () => {
     it('should generate and verify an access token', () => {

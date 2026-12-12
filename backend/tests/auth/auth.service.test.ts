@@ -31,7 +31,7 @@ const mockUser = {
   name: 'Mulu',
   email: 'developer@example.com',
   role: 'DEVELOPER',
-  status: 'PENDING_VERIFICATION',
+  status: 'ACTIVE',
   createdAt: new Date(),
 };
 
@@ -47,7 +47,7 @@ describe('Auth Service - registerUser', () => {
 
     expect(result).toEqual({
       ...mockUser,
-      message: 'Registration successful. Please check your email to verify your account.',
+      message: 'Registration successful.',
     });
 
     expect(findUserByEmailMock).toHaveBeenCalledWith('developer@example.com');
@@ -173,23 +173,6 @@ describe('loginUser', async () => {
       loginUser({
         email: 'developer@example.com',
         password: 'WrongPassword123',
-      }),
-    ).rejects.toMatchObject({
-      statusCode: 401,
-      message: 'Invalid email or password',
-    });
-  });
-
-  it('should reject a pending account', async () => {
-    findUserByEmailMock.mockResolvedValue({
-      ...activeUser,
-      status: 'PENDING_VERIFICATION',
-    });
-
-    await expect(
-      loginUser({
-        email: 'developer@example.com',
-        password: 'StrongPassword123',
       }),
     ).rejects.toMatchObject({
       statusCode: 401,

@@ -55,6 +55,8 @@ const openAIResponseSchema = {
   additionalProperties: false,
 } as const;
 
+const DEFAULT_AI_TIMEOUT_MS = 60_000;
+
 export class OpenAIAdapter implements AIProvider {
   readonly providerName = 'openai';
 
@@ -63,19 +65,21 @@ export class OpenAIAdapter implements AIProvider {
   constructor(
     apiKey: string,
     readonly modelName: string,
+    private readonly timeoutMs: number = DEFAULT_AI_TIMEOUT_MS,
   ) {
     if (!apiKey.trim()) {
       throw new Error('OpenAI API key is required');
     }
 
-    this.client = new OpenAI({ apiKey });
+    this.client = new OpenAI({ apiKey, timeout: timeoutMs });
   }
 
   async reviewCode(request: AIReviewRequest): Promise<AIReviewResponse> {
-    const response = await this.client.responses.create({
-      model: this.modelName,
+    const response = await this.client.responses.create(
+      {
+        model: this.modelName,
 
-      instructions: `
+        instructions: `
 You are an experienced software engineer performing a code review.
 
 Analyze the submitted source code for:
@@ -95,7 +99,7 @@ Important rules:
 - Do not execute the submitted code.
 `,
 
-      input: `
+        input: `
 Programming language: ${request.programmingLanguage}
 
 Review the following source code:
@@ -105,15 +109,17 @@ ${request.sourceCode}
 </source_code>
 `,
 
-      text: {
-        format: {
-          type: 'json_schema',
-          name: 'code_review',
-          strict: true,
-          schema: openAIResponseSchema,
+        text: {
+          format: {
+            type: 'json_schema',
+            name: 'code_review',
+            strict: true,
+            schema: openAIResponseSchema,
+          },
         },
       },
-    });
+      { signal: AbortSignal.timeout(this.timeoutMs) },
+    );
 
     if (!response.output_text) {
       throw new Error('OpenAI returned an empty response');

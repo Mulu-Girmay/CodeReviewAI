@@ -22,7 +22,7 @@ function createAIProvider(providerName: ProviderName): AIProvider | undefined {
         return undefined;
       }
 
-      return new OpenAIAdapter(env.OPENAI_API_KEY, env.OPENAI_MODEL);
+      return new OpenAIAdapter(env.OPENAI_API_KEY, env.OPENAI_MODEL, env.AI_TIMEOUT_MS);
 
     case 'gemini':
       if (!env.GEMINI_API_KEY?.trim()) {
@@ -33,7 +33,7 @@ function createAIProvider(providerName: ProviderName): AIProvider | undefined {
         return undefined;
       }
 
-      return new GeminiAdapter(env.GEMINI_API_KEY, env.GEMINI_MODEL);
+      return new GeminiAdapter(env.GEMINI_API_KEY, env.GEMINI_MODEL, env.AI_TIMEOUT_MS);
 
     default: {
       const unsupportedProvider: never = providerName;
@@ -47,7 +47,7 @@ function getProviderOrder(): ProviderName[] {
     return ['mock'];
   }
 
-  const fallbackOrder: ProviderName[] = ['gemini', 'openai', 'mock'];
+  const fallbackOrder: ProviderName[] = ['gemini', 'openai'];
   return [
     env.AI_PROVIDER,
     ...fallbackOrder.filter((providerName) => providerName !== env.AI_PROVIDER),

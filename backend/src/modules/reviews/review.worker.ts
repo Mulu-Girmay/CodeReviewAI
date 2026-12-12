@@ -24,7 +24,7 @@ type ReviewJob = {
  * The core processor logic, extracted so it can be reused by both the
  * production worker singleton and test workers on isolated queues.
  */
-export async function processReviewJob(job: ReviewJob) {
+export async function processReviewJob(job: ReviewJob): Promise<ProcessReviewJobResult> {
   const { reviewId } = job.data;
 
   // 1. Claim the review.
@@ -75,6 +75,17 @@ export async function processReviewJob(job: ReviewJob) {
   }
 }
 
+export type ProcessReviewJobResult =
+  | { skipped: true; reviewId: string; reason?: string }
+  | {
+      skipped?: false;
+      reviewId: string;
+      status: 'completed';
+      findingCount: number;
+      provider: string;
+      model: string;
+    };
+
 /**
  * Creates a BullMQ Worker for review processing.
  * Accepts an optional queue name and connection for test isolation.
@@ -83,13 +94,30 @@ export function createReviewWorker(
   queueName: string = REVIEW_QUEUE_NAME,
   connection: ConnectionOptions = redisConnection,
 ) {
-  const worker = new Worker<ReviewJobData>(queueName, processReviewJob, {
+  const worker = new Worker<ReviewJobData, ProcessReviewJobResult>(queueName, processReviewJob, {
     connection,
     concurrency: 2,
   });
 
-  worker.on('completed', (job) => {
-    logger.info('Review job completed', { jobId: job.id });
+  worker.on('completed', (job, result) => {
+    if (result?.skipped) {
+      logger.warn('Review job skipped', {
+        jobId: job.id,
+        reviewId: result.reviewId,
+        outcome: 'skipped',
+        reason: result.reason ?? 'already-claimed',
+      });
+      return;
+    }
+
+    logger.info('Review job completed', {
+      jobId: job.id,
+      reviewId: result?.reviewId ?? job.data.reviewId,
+      outcome: 'completed',
+      provider: result?.provider,
+      model: result?.model,
+      findingCount: result?.findingCount,
+    });
   });
 
   worker.on('failed', (job, error) => {

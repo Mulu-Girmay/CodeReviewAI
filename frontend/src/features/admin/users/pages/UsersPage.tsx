@@ -3,7 +3,6 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import {
   CheckCircle2,
   CircleOff,
-  Clock3,
   MailPlus,
   Search,
   Shield,
@@ -52,7 +51,6 @@ const EMPTY_USERS: AdminUser[] = []
 const EMPTY_STATS = {
   totalUsers: 0,
   activeUsers: 0,
-  pendingUsers: 0,
   disabledUsers: 0,
   totalReviews: 0,
 }
@@ -66,7 +64,6 @@ const roleOptions = [
 const statusOptions = [
   { value: 'all', label: 'All statuses' },
   { value: 'ACTIVE', label: 'Active' },
-  { value: 'PENDING_VERIFICATION', label: 'Pending verification' },
   { value: 'DISABLED', label: 'Disabled' },
 ]
 
@@ -87,9 +84,8 @@ function getErrorMessage(error: unknown, fallback: string): string {
   return fallback
 }
 
-function statusVariant(status: AdminUserStatus): 'success' | 'warning' | 'danger' {
+function statusVariant(status: AdminUserStatus): 'success' | 'danger' {
   if (status === 'ACTIVE') return 'success'
-  if (status === 'PENDING_VERIFICATION') return 'warning'
   return 'danger'
 }
 
@@ -102,7 +98,7 @@ function isAdminUserRole(value: string): value is AdminUserRole {
 }
 
 function isAdminUserStatus(value: string): value is AdminUserStatus {
-  return value === 'ACTIVE' || value === 'PENDING_VERIFICATION' || value === 'DISABLED'
+  return value === 'ACTIVE' || value === 'DISABLED'
 }
 
 function CreateUserDialog({
@@ -158,7 +154,7 @@ function CreateUserDialog({
       onClose={closeDialog}
       title="Create user"
       subtitle="Add a developer or administrator to your workspace."
-      description="A verification email will be sent. The new user will be asked to replace this temporary password after verification."
+      description="The new user will be asked to replace this temporary password upon signing in."
       size="md"
       closeOnOverlayClick={!isLoading}
       footer={
@@ -296,23 +292,7 @@ export function UsersPage() {
       title: 'Status',
       render: (user) => (
         <Badge variant={statusVariant(user.status)} size="sm">
-          {user.status === 'PENDING_VERIFICATION'
-            ? 'Pending verification'
-            : user.status.toLowerCase()}
-        </Badge>
-      ),
-    },
-    {
-      key: 'emailVerifiedAt',
-      title: 'Verified',
-      render: (user) => (
-        <Badge variant={user.emailVerifiedAt ? 'success' : 'warning'} size="sm" className="gap-1">
-          {user.emailVerifiedAt ? (
-            <CheckCircle2 size={12} aria-hidden="true" />
-          ) : (
-            <Clock3 size={12} aria-hidden="true" />
-          )}
-          {user.emailVerifiedAt ? 'Verified' : 'Pending'}
+          {user.status.toLowerCase()}
         </Badge>
       ),
     },
@@ -335,9 +315,6 @@ export function UsersPage() {
       key: 'actions',
       title: 'Actions',
       render: (user) => {
-        if (user.status === 'PENDING_VERIFICATION') {
-          return <span className="text-xs text-text-secondary">Awaiting verification</span>
-        }
         if (user.id === currentUserId) {
           return <span className="text-xs text-text-secondary">Your account</span>
         }
@@ -394,7 +371,7 @@ export function UsersPage() {
         </AppAlert>
       )}
 
-      <section aria-label="User overview" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      <section aria-label="User overview" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <AppStatCard
           title="Total users"
           value={isLoading ? '—' : stats.totalUsers}
@@ -404,11 +381,6 @@ export function UsersPage() {
           title="Active"
           value={isLoading ? '—' : stats.activeUsers}
           icon={<CheckCircle2 size={18} aria-hidden="true" />}
-        />
-        <AppStatCard
-          title="Pending verification"
-          value={isLoading ? '—' : stats.pendingUsers}
-          icon={<Clock3 size={18} aria-hidden="true" />}
         />
         <AppStatCard
           title="Disabled"
@@ -502,7 +474,7 @@ export function UsersPage() {
           setPage(1)
           setFeedback({
             variant: 'success',
-            message: `Invitation sent to ${email}.`,
+            message: `Account created for ${email}.`,
           })
         }}
       />

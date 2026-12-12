@@ -2,7 +2,6 @@ import { createBrowserRouter, Navigate } from 'react-router-dom'
 import { ProtectedLayout } from '../../components/layout/ProtectedLayout'
 import { LoginPage } from '../../features/auth/pages/LoginPage'
 import { RegistrationPage } from '../../features/auth/pages/RegistrationPage'
-import { VerificationPage } from '../../features/auth/pages/VerifcationPage'
 import { ForgotPasswordPage } from '../../features/auth/pages/ForgotPasswordPage'
 import { ResetPasswordPage } from '../../features/auth/pages/ResetPasswordPage'
 import { ChangeTemporaryPasswordPage } from '../../features/auth/pages/ChangeTemporaryPasswordPage'
@@ -32,10 +31,6 @@ export const routes = [
       {
         path: '/register',
         element: <RegistrationPage />,
-      },
-      {
-        path: '/verify-email',
-        element: <VerificationPage />,
       },
       {
         path: '/forgot-password',

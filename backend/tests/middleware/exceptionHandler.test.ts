@@ -15,12 +15,15 @@ vi.mock('../../src/infrastructure/logger/winston.js', () => ({
 import { exceptionHandler } from '../../src/middleware/exceptionHandler.js';
 
 const app = express();
-app.use(express.json());
+app.use(express.json({ limit: '100b' }));
 app.get('/failure', (_req, _res, next) => {
   next(new Error('Test failure'));
 });
 app.post('/sensitive-failure', (req, _res, next) => {
   next(new Error(String(req.body.sourceCode)));
+});
+app.post('/echo', (req, res) => {
+  res.status(200).json(req.body);
 });
 app.use(exceptionHandler);
 
@@ -55,5 +58,24 @@ describe('exceptionHandler', () => {
     expect(loggedData).not.toContain(authorization);
     expect(loggedData).not.toContain(password);
     expect(loggedData).not.toContain('sensitive-refresh-token-sentinel');
+  });
+
+  it('returns 400 for malformed JSON payloads instead of 500', async () => {
+    const response = await request(app)
+      .post('/echo')
+      .set('Content-Type', 'application/json')
+      .send('{"invalid":');
+
+    expect(response.status).toBe(400);
+    expect(response.body.message).toBe('Invalid JSON payload');
+  });
+
+  it('returns 413 for oversized payloads instead of 500', async () => {
+    const response = await request(app)
+      .post('/echo')
+      .send({ data: 'a'.repeat(500) });
+
+    expect(response.status).toBe(413);
+    expect(response.body.message).toBe('Request payload too large');
   });
 });

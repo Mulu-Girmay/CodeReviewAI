@@ -486,6 +486,29 @@ describe('createReviewRecord', () => {
     expect(transactionClientMock.reviewStatusHistory.create).not.toHaveBeenCalled();
   });
 
+  it('allows repeated worker retries without hitting the timeout requeue limit', async () => {
+    await expect(
+      transitionReviewRecord({
+        reviewId: 'review-123',
+        expectedStatus: ReviewStatus.PROCESSING,
+        expectedAttemptCount: 2,
+        newStatus: ReviewStatus.PENDING,
+        isWorkerRetry: true,
+        transitionedAt: new Date(),
+      }),
+    ).resolves.toBe('updated');
+
+    expect(transactionClientMock.reviewStatusHistory.findFirst).not.toHaveBeenCalled();
+    expect(transactionClientMock.reviewStatusHistory.create).toHaveBeenCalledWith({
+      data: {
+        reviewId: 'review-123',
+        previousStatus: ReviewStatus.PROCESSING,
+        newStatus: ReviewStatus.PENDING,
+        reason: 'WORKER_RETRY',
+      },
+    });
+  });
+
   it('does not insert history if the conditional update loses a race', async () => {
     transactionClientMock.review.updateMany.mockResolvedValue({ count: 0 });
 

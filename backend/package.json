@@ -9,6 +9,7 @@
     "lint:fix": "eslint src --fix",
     "build": "tsc",
     "start": "node dist/server.js",
+    "worker:start": "node dist/worker.js",
     "admin:create": "tsx src/scripts/create-admin.ts",
     "format": "prettier --write \"src/**/*.ts\"",
     "format:check": "prettier --check \"src/**/*.ts\"",

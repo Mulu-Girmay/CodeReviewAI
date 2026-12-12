@@ -1,6 +1,6 @@
 export type UserRole = 'DEVELOPER' | 'ADMINISTRATOR'
 
-export type UserStatus = 'PENDING_VERIFICATION' | 'ACTIVE' | 'DISABLED'
+export type UserStatus = 'ACTIVE' | 'DISABLED'
 
 export interface AuthUser {
   id: string

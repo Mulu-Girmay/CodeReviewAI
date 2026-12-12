@@ -3,6 +3,7 @@ import { prisma } from '../../infrastructure/database/db.js';
 import type { ReviewListQuery, ReviewSubmissionInput } from './review.validation.js';
 import type { AIFinding } from '../../ai/interfaces/ai.types.js';
 const TIMEOUT_RETRY_REASON = 'TIMEOUT_RETRY';
+const WORKER_RETRY_REASON = 'WORKER_RETRY';
 const EXPLICIT_RETRY_REASON = 'EXPLICIT_RETRY';
 
 export type CreateReviewRecordInput = ReviewSubmissionInput & {
@@ -55,6 +56,7 @@ export type TransitionReviewRecordInput = TransitionReviewRecordInputBase &
           ReviewStatus,
           typeof ReviewStatus.COMPLETED | typeof ReviewStatus.FAILED
         >;
+        isWorkerRetry?: boolean;
         failureReason?: never;
         failureMessage?: never;
         summary?: never;
@@ -125,8 +127,15 @@ export const transitionReviewRecord = async (
   input: TransitionReviewRecordInput,
 ): Promise<TransitionReviewRecordResult> => {
   return prisma.$transaction(async (tx) => {
+    const isWorkerRetry =
+      input.expectedStatus === ReviewStatus.PROCESSING &&
+      input.newStatus === ReviewStatus.PENDING &&
+      Boolean(input.isWorkerRetry);
+
     const isTimeoutRetry =
-      input.expectedStatus === ReviewStatus.PROCESSING && input.newStatus === ReviewStatus.PENDING;
+      input.expectedStatus === ReviewStatus.PROCESSING &&
+      input.newStatus === ReviewStatus.PENDING &&
+      !isWorkerRetry;
 
     if (isTimeoutRetry) {
       const previousTimeoutRetry = await tx.reviewStatusHistory.findFirst({
@@ -185,11 +194,14 @@ export const transitionReviewRecord = async (
         reviewId: input.reviewId,
         previousStatus: input.expectedStatus,
         newStatus: input.newStatus,
-        reason: isTimeoutRetry
-          ? TIMEOUT_RETRY_REASON
-          : input.expectedStatus === ReviewStatus.FAILED && input.newStatus === ReviewStatus.PENDING
-            ? EXPLICIT_RETRY_REASON
-            : null,
+        reason: isWorkerRetry
+          ? WORKER_RETRY_REASON
+          : isTimeoutRetry
+            ? TIMEOUT_RETRY_REASON
+            : input.expectedStatus === ReviewStatus.FAILED &&
+                input.newStatus === ReviewStatus.PENDING
+              ? EXPLICIT_RETRY_REASON
+              : null,
       },
     });
 

@@ -1,11 +1,5 @@
-import { describe, it, expect, beforeAll, beforeEach, afterAll, vi } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterAll } from 'vitest';
 import request from 'supertest';
-
-vi.mock('../../src/infrastructure/email/email.js', () => ({
-  emailService: {
-    sendEmail: vi.fn().mockResolvedValue(undefined),
-  },
-}));
 
 import app from '../../src/app.js';
 import { prisma } from '../../src/infrastructure/database/db.js';
@@ -40,7 +34,7 @@ describe('POST /api/auth/register (Integration)', () => {
     expect(response.status).toBe(201);
     expect(response.body.data).toHaveProperty('id');
     expect(response.body.data.email).toBe('integration-test@example.com');
-    expect(response.body.data.status).toBe('PENDING_VERIFICATION');
+    expect(response.body.data.status).toBe('ACTIVE');
   });
   it('should return 400 when required fields are missing', async () => {
     const response = await request(app).post('/api/auth/register').send({
@@ -74,7 +68,7 @@ describe('POST /api/auth/register (Integration)', () => {
         email: 'duplicate@example.com',
         passwordHash: 'some-hash',
         role: 'DEVELOPER',
-        status: 'PENDING_VERIFICATION',
+        status: 'ACTIVE',
       },
     });
 

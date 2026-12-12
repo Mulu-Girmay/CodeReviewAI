@@ -91,24 +91,7 @@ describe('POST /api/auth/forgot-password (Integration)', () => {
     expect(sendEmailMock).not.toHaveBeenCalled();
   });
 
-  // 3. Pending verification account
-  it('should not send a reset email to an unverified user', async () => {
-    await prisma.user.update({
-      where: { id: userId },
-      data: { status: 'PENDING_VERIFICATION' },
-    });
-
-    const response = await request(app)
-      .post('/api/auth/forgot-password')
-      .send({ email: testEmail });
-
-    expect(response.status).toBe(200);
-    expect(response.body.message).toBe(genericResponse);
-
-    expect(sendEmailMock).not.toHaveBeenCalled();
-  });
-
-  // 4. Disabled account
+  // 3. Disabled account
   it('should not send a reset email to a disabled user', async () => {
     await prisma.user.update({
       where: { id: userId },

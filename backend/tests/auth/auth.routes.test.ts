@@ -30,7 +30,7 @@ describe('POST /api/auth/register', () => {
       name: 'Mulu',
       email: 'developer@example.com',
       role: 'DEVELOPER',
-      status: 'PENDING_VERIFICATION',
+      status: 'ACTIVE',
       createdAt: new Date(),
     });
 

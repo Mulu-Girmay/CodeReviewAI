@@ -1,7 +1,7 @@
 import { baseApi } from '../../../app/store/baseApi'
 
 export type AdminUserRole = 'DEVELOPER' | 'ADMINISTRATOR'
-export type AdminUserStatus = 'PENDING_VERIFICATION' | 'ACTIVE' | 'DISABLED'
+export type AdminUserStatus = 'ACTIVE' | 'DISABLED'
 
 export interface AdminUser {
   id: string
@@ -9,7 +9,6 @@ export interface AdminUser {
   email: string
   role: AdminUserRole
   status: AdminUserStatus
-  emailVerifiedAt: string | null
   createdAt: string
   updatedAt: string
   lastLoginAt: string | null
@@ -19,7 +18,6 @@ export interface AdminUser {
 export interface AdminUserStats {
   totalUsers: number
   activeUsers: number
-  pendingUsers: number
   disabledUsers: number
   totalReviews: number
 }
@@ -123,7 +121,7 @@ export const adminApi = baseApi.injectEndpoints({
     }),
     updateAdminUserStatus: builder.mutation<
       { message: string; data: Pick<AdminUser, 'id' | 'status'> },
-      { userId: string; status: Exclude<AdminUserStatus, 'PENDING_VERIFICATION'> }
+      { userId: string; status: AdminUserStatus }
     >({
       query: ({ userId, status }) => ({
         url: `/users/${userId}/status`,

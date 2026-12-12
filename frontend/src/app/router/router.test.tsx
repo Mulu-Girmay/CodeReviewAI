@@ -36,7 +36,6 @@ vi.mock('../../features/admin/api/adminApi', () => ({
         stats: {
           totalUsers: 0,
           activeUsers: 0,
-          pendingUsers: 0,
           disabledUsers: 0,
           totalReviews: 0,
         },

@@ -6,15 +6,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import authReducer from '../../../auth/store/authSlice'
 import { AccountSection } from './AccountPage'
 
-const { getMeMock, updateProfileMock, changePasswordMock } = vi.hoisted(() => ({
+const { getMeMock, changePasswordMock } = vi.hoisted(() => ({
   getMeMock: vi.fn(),
-  updateProfileMock: vi.fn(),
   changePasswordMock: vi.fn(),
 }))
 
 vi.mock('../../../auth/api/authApi', () => ({
   useGetMeQuery: getMeMock,
-  useUpdateProfileMutation: () => [updateProfileMock, { isLoading: false }],
   useChangePasswordMutation: () => [changePasswordMock, { isLoading: false }],
 }))
 
@@ -50,10 +48,8 @@ function renderPage() {
 describe('AccountPage', () => {
   beforeEach(() => {
     getMeMock.mockReset()
-    updateProfileMock.mockReset()
     changePasswordMock.mockReset()
     getMeMock.mockReturnValue({ data: { data: account }, isLoading: false, isError: false })
-    updateProfileMock.mockReturnValue({ unwrap: () => Promise.resolve({ data: account }) })
     changePasswordMock.mockReturnValue({ unwrap: () => Promise.resolve({ data: null }) })
   })
 
@@ -61,25 +57,11 @@ describe('AccountPage', () => {
     renderPage()
 
     expect(screen.getByRole('heading', { name: 'Account' })).toBeInTheDocument()
-    expect(screen.getByDisplayValue('Taylor User')).toBeInTheDocument()
-    expect(screen.getByDisplayValue('taylor@example.com')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Taylor User' })).toBeInTheDocument()
+    expect(screen.getAllByText('taylor@example.com')).toHaveLength(2)
     expect(screen.getByText('developer')).toBeInTheDocument()
+    expect(screen.getByText('active')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Change password' })).toBeInTheDocument()
-  })
-
-  it('saves an updated profile name', async () => {
-    const user = userEvent.setup()
-    renderPage()
-
-    const nameField = screen.getByLabelText(/Full name/)
-    await user.clear(nameField)
-    await user.type(nameField, 'Taylor Updated')
-    await user.click(screen.getByRole('button', { name: 'Save profile' }))
-
-    await waitFor(() => {
-      expect(updateProfileMock).toHaveBeenCalledWith({ name: 'Taylor Updated' })
-    })
-    expect(await screen.findByText('Your profile has been updated.')).toBeInTheDocument()
   })
 
   it('changes the password only when confirmation matches', async () => {

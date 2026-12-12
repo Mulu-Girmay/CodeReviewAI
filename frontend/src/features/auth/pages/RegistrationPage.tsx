@@ -94,7 +94,9 @@ export function RegistrationPage() {
         email: values.email,
         password: values.password,
       }).unwrap()
-      navigate('/verify-email', { state: { email: values.email } })
+      navigate('/login', {
+        state: { message: 'Account created successfully. Please sign in.' },
+      })
     } catch (error: unknown) {
       setErrorMessage(getRegistrationErrorMessage(error))
     }

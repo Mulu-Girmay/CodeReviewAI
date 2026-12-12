@@ -26,7 +26,7 @@ describe('RegistrationPage', () => {
       <MemoryRouter initialEntries={['/register']}>
         <Routes>
           <Route path="/register" element={<RegistrationPage />} />
-          <Route path="/verify-email" element={<p>Verification page for your new account.</p>} />
+          <Route path="/login" element={<p>Sign in to your account.</p>} />
         </Routes>
       </MemoryRouter>,
     )
@@ -37,13 +37,13 @@ describe('RegistrationPage', () => {
     expect(registerMock).not.toHaveBeenCalled()
   })
 
-  it('opens the email verification page after successful registration', async () => {
+  it('navigates to the login page after successful registration', async () => {
     const user = userEvent.setup()
     render(
       <MemoryRouter initialEntries={['/register']}>
         <Routes>
           <Route path="/register" element={<RegistrationPage />} />
-          <Route path="/verify-email" element={<p>Verification page for your new account.</p>} />
+          <Route path="/login" element={<p>Sign in to your account.</p>} />
         </Routes>
       </MemoryRouter>,
     )
@@ -55,7 +55,7 @@ describe('RegistrationPage', () => {
     await user.click(screen.getByRole('checkbox', { name: /consent to code submitted/i }))
     await user.click(screen.getByRole('button', { name: 'Create account' }))
 
-    expect(await screen.findByText('Verification page for your new account.')).toBeInTheDocument()
+    expect(await screen.findByText('Sign in to your account.')).toBeInTheDocument()
     expect(registerMock).toHaveBeenCalledWith({
       name: 'Alex Chen',
       email: 'alex@example.com',

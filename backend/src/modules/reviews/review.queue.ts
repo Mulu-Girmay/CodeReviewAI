@@ -1,6 +1,6 @@
 import { Queue } from 'bullmq';
 import type { ConnectionOptions } from 'bullmq';
-import { redisConnection } from '../../infrastructure/queue/redis.connection.js';
+import { redisProducerConnection } from '../../infrastructure/queue/redis.connection.js';
 
 export interface ReviewJobData {
   reviewId: string;
@@ -14,7 +14,7 @@ export const REVIEW_QUEUE_NAME = 'review-processing';
  */
 export function createReviewQueue(
   queueName: string = REVIEW_QUEUE_NAME,
-  connection: ConnectionOptions = redisConnection,
+  connection: ConnectionOptions = redisProducerConnection,
 ) {
   return new Queue<ReviewJobData>(queueName, { connection });
 }
@@ -44,4 +44,8 @@ export async function enqueueReviewJob(reviewId: string) {
  */
 export async function getReviewJob(reviewId: string) {
   return reviewQueue.getJob(reviewId);
+}
+
+export async function closeReviewQueue(): Promise<void> {
+  await reviewQueue.close();
 }

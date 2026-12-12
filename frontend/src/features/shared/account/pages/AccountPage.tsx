@@ -56,7 +56,6 @@ function formatDate(value: string | null | undefined): string {
 
 function getStatusVariant(status: AuthUser['status']) {
   if (status === 'ACTIVE') return 'success'
-  if (status === 'PENDING_VERIFICATION') return 'warning'
   if (status === 'DISABLED') return 'danger'
   return 'default'
 }

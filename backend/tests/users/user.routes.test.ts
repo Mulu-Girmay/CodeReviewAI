@@ -73,7 +73,7 @@ describe('POST /users', () => {
       name: 'New User',
       email: 'new-user@example.com',
       role: 'DEVELOPER',
-      status: 'PENDING_VERIFICATION',
+      status: 'ACTIVE',
       mustChangePassword: true,
     });
   });
@@ -96,7 +96,6 @@ describe('POST /users', () => {
         stats: {
           totalUsers: 0,
           activeUsers: 0,
-          pendingUsers: 0,
           disabledUsers: 0,
           totalReviews: 0,
         },

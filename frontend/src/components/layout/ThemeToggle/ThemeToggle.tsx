@@ -3,7 +3,7 @@ import { useAppDispatch, useAppSelector } from '../../../app/store/hooks'
 import { toggleTheme } from '../../../app/store/uiSlice'
 import type { ButtonHTMLAttributes } from 'react'
 
-export interface ThemeToggleProps extends ButtonHTMLAttributes<HTMLButtonElement> {}
+export type ThemeToggleProps = ButtonHTMLAttributes<HTMLButtonElement>
 export function ThemeToggle({ className = '', ...props }: ThemeToggleProps) {
   const dispatch = useAppDispatch()
 

@@ -188,12 +188,20 @@ describe('Review retrieval API', () => {
         'programmingLanguage',
         'status',
         'lineCount',
+        'attemptCount',
         'summary',
+        'provider',
+        'model',
+        'failureReason',
+        'failureMessage',
         'startedAt',
         'finishedAt',
+        'expiresAt',
         'createdAt',
         'updatedAt',
+        'source',
         'findings',
+        'statusHistory',
       ].sort(),
     );
     expect(Object.keys(response.body.data.findings[0]).sort()).toEqual(
@@ -219,9 +227,6 @@ describe('Review retrieval API', () => {
     expect(response.body.data).not.toHaveProperty('sourceCode');
     expect(response.body.data).not.toHaveProperty('userId');
     expect(response.body.data).not.toHaveProperty('contentHash');
-    expect(response.body.data).not.toHaveProperty('attemptCount');
-    expect(response.body.data).not.toHaveProperty('provider');
-    expect(response.body.data).not.toHaveProperty('failureMessage');
   });
 
   it('returns 404 for another owner and nonexistent reviews', async () => {

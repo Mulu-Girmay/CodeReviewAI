@@ -43,22 +43,6 @@ export const authApi = baseApi.injectEndpoints({
       }),
     }),
 
-    verifyEmail: builder.mutation<MessageResponse, { token: string }>({
-      query: (credentials) => ({
-        url: '/auth/verify-email',
-        method: 'POST',
-        body: credentials,
-      }),
-    }),
-
-    resendVerificationEmail: builder.mutation<MessageResponse, { email: string }>({
-      query: (credentials) => ({
-        url: '/auth/resend-verification',
-        method: 'POST',
-        body: credentials,
-      }),
-    }),
-
     forgotPassword: builder.mutation<MessageResponse, { email: string }>({
       query: (credentials) => ({
         url: '/auth/forgot-password',
@@ -137,8 +121,6 @@ export const authApi = baseApi.injectEndpoints({
 export const {
   useLoginMutation,
   useRegisterMutation,
-  useVerifyEmailMutation,
-  useResendVerificationEmailMutation,
   useForgotPasswordMutation,
   useResetPasswordMutation,
   useChangePasswordMutation,

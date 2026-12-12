@@ -14,8 +14,6 @@ vi.mock('../../src/modules/auth/auth.service.js', () => ({
   loginUser: loginUserMock,
   logoutUser: vi.fn(),
   refreshUserTokens: vi.fn(),
-  verifyEmail: vi.fn(),
-  resendVerificationEmail: vi.fn(),
   requestPasswordReset: requestPasswordResetMock,
   resetUserPassword: vi.fn(),
 }));

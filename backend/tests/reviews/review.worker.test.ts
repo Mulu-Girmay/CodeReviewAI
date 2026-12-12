@@ -10,6 +10,9 @@ const {
   workerConstructorCalls,
   workerProcessors,
   registeredEvents,
+  eventHandlers,
+  loggerInfoMock,
+  loggerWarnMock,
 } = vi.hoisted(() => ({
   claimReviewMock: vi.fn(),
   getReviewSourceMock: vi.fn(),
@@ -20,6 +23,9 @@ const {
   workerConstructorCalls: [] as Array<[string, unknown]>,
   workerProcessors: [] as Array<(job: unknown) => Promise<unknown>>,
   registeredEvents: [] as string[],
+  eventHandlers: {} as Record<string, (...args: unknown[]) => void>,
+  loggerInfoMock: vi.fn(),
+  loggerWarnMock: vi.fn(),
 }));
 
 vi.mock('bullmq', () => ({
@@ -33,8 +39,9 @@ vi.mock('bullmq', () => ({
       workerProcessors.push(processor);
     }
 
-    on(event: string, _callback: (...args: unknown[]) => void) {
+    on(event: string, callback: (...args: unknown[]) => void) {
       registeredEvents.push(event);
+      eventHandlers[event] = callback;
       return this;
     }
   },
@@ -47,12 +54,13 @@ vi.mock('bullmq', () => ({
 
 vi.mock('../../src/infrastructure/queue/redis.connection.js', () => ({
   redisConnection: {},
+  redisProducerConnection: {},
 }));
 
 vi.mock('../../src/infrastructure/logger/winston.js', () => ({
   default: {
-    info: vi.fn(),
-    warn: vi.fn(),
+    info: loggerInfoMock,
+    warn: loggerWarnMock,
     error: vi.fn(),
   },
 }));
@@ -116,6 +124,8 @@ describe('reviewWorker', () => {
     analyzeReviewMock.mockReset();
     releaseReviewForRetryMock.mockReset();
     failReviewMock.mockReset();
+    loggerInfoMock.mockReset();
+    loggerWarnMock.mockReset();
   });
 
   it('should analyze source code and complete the review', async () => {
@@ -277,5 +287,38 @@ describe('reviewWorker', () => {
 
   it('should register completed, failed, and error event handlers', () => {
     expect(registeredEvents).toEqual(expect.arrayContaining(['completed', 'failed', 'error']));
+  });
+
+  it('logs completed outcome, provider, model, and findingCount from the job return value', () => {
+    eventHandlers.completed?.(job, {
+      reviewId,
+      status: 'completed',
+      findingCount: 3,
+      provider: 'gemini',
+      model: 'gemini-3.8-flash',
+    });
+
+    expect(loggerInfoMock).toHaveBeenCalledWith('Review job completed', {
+      jobId: reviewId,
+      reviewId,
+      outcome: 'completed',
+      provider: 'gemini',
+      model: 'gemini-3.8-flash',
+      findingCount: 3,
+    });
+  });
+
+  it('logs skipped jobs visibly in the completed handler', () => {
+    eventHandlers.completed?.(job, {
+      skipped: true,
+      reviewId,
+    });
+
+    expect(loggerWarnMock).toHaveBeenCalledWith('Review job skipped', {
+      jobId: reviewId,
+      reviewId,
+      outcome: 'skipped',
+      reason: 'already-claimed',
+    });
   });
 });

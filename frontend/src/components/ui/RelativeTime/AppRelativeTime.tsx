@@ -1,14 +1,28 @@
+import { useEffect, useState } from 'react'
 import type { RelativeTimeProps } from './types'
 
 export function AppRelativeTime({ date, className = '', ...props }: RelativeTimeProps) {
+  const [now, setNow] = useState(() => Date.now())
   const parsedDate = new Date(date)
   const timestamp = parsedDate.getTime()
+
+  useEffect(() => {
+    if (Number.isNaN(timestamp)) {
+      return undefined
+    }
+
+    const intervalId = window.setInterval(() => {
+      setNow(Date.now())
+    }, 60_000)
+
+    return () => window.clearInterval(intervalId)
+  }, [timestamp])
 
   if (Number.isNaN(timestamp)) {
     return null
   }
 
-  const seconds = Math.floor((Date.now() - timestamp) / 1000)
+  const seconds = Math.floor((now - timestamp) / 1000)
 
   const formatter = new Intl.RelativeTimeFormat('en', {
     numeric: 'auto',

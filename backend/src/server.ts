@@ -2,6 +2,8 @@ import app from './app.js';
 import { env } from './config/environment.js';
 import logger from './infrastructure/logger/winston.js';
 import { prisma } from './infrastructure/database/db.js';
+import { closeRedisConnections } from './infrastructure/queue/redis.connection.js';
+import { closeReviewQueue } from './modules/reviews/review.queue.js';
 import { type Server } from 'node:http';
 import { startRecoveryScheduler } from './modules/reviews/review.recovery.js';
 
@@ -20,10 +22,12 @@ const shutdown = (signal: string): void => {
     }
 
     try {
+      await closeReviewQueue();
+      await closeRedisConnections();
       await prisma.$disconnect();
-      logger.info('Database connection closed successfully.');
+      logger.info('Database and queue connections closed successfully.');
     } catch (error) {
-      logger.error('Error while disconnecting Prisma', { error });
+      logger.error('Error during graceful shutdown', { error });
       process.exitCode = 1;
     }
   });

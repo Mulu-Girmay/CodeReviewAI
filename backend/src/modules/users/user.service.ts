@@ -123,10 +123,6 @@ export const setUserStatus = async (
   const existing = await findUserById(targetUserId);
   if (!existing) throw new AppError('User not found', 404);
 
-  if (existing.status === 'PENDING_VERIFICATION') {
-    throw new AppError('Cannot change status of a pending verification account', 409);
-  }
-
   if (existing.status === input.status) {
     throw new AppError(`User is already ${input.status.toLowerCase()}`, 409);
   }
@@ -154,10 +150,20 @@ export const deleteUser = async (
     throw new AppError('Forbidden', 403);
   }
 
+  if (actor.id === targetUserId) {
+    throw new AppError('You cannot delete your own account', 403);
+  }
+
   const existing = await findUserById(targetUserId);
   if (!existing) throw new AppError('User not found', 404);
 
-  await deleteUserById(targetUserId);
+  const deleteResult = await deleteUserById(targetUserId);
+  if (deleteResult === 'not-found') {
+    throw new AppError('User not found', 404);
+  }
+  if (deleteResult === 'last-administrator') {
+    throw new AppError('Cannot delete the last administrator account', 409);
+  }
 
   await createAuditLog({
     actorUserId: actor.id,

@@ -59,7 +59,7 @@ describe('DashboardPage', () => {
     expect(screen.getByText('Top language')).toBeInTheDocument()
     expect(screen.getByText('src/auth.ts')).toBeInTheDocument()
     expect(screen.getByText('Review completed successfully')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /Full history/ })).toHaveAttribute('href', '/reviews')
+    expect(screen.getByRole('link', { name: /Full history/ })).toHaveAttribute('href', '/history')
   })
 
   it('filters recent reviews by search query and language', async () => {

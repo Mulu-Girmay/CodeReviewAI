@@ -17,7 +17,6 @@ const userPublicSelect = {
 
 const userListSelect = {
   ...userPublicSelect,
-  emailVerifiedAt: true,
   _count: { select: { reviews: true } },
 };
 
@@ -45,7 +44,7 @@ export const findAllUsers = async (query: ListUsersQuery) => {
       : {}),
   };
 
-  const [users, total, totalUsers, activeUsers, pendingUsers, disabledUsers, totalReviews] =
+  const [users, total, totalUsers, activeUsers, disabledUsers, totalReviews] =
     await prisma.$transaction([
       prisma.user.findMany({
         where,
@@ -57,7 +56,6 @@ export const findAllUsers = async (query: ListUsersQuery) => {
       prisma.user.count({ where }),
       prisma.user.count(),
       prisma.user.count({ where: { status: 'ACTIVE' } }),
-      prisma.user.count({ where: { status: 'PENDING_VERIFICATION' } }),
       prisma.user.count({ where: { status: 'DISABLED' } }),
       prisma.review.count(),
     ]);
@@ -67,7 +65,7 @@ export const findAllUsers = async (query: ListUsersQuery) => {
     total,
     page,
     limit,
-    stats: { totalUsers, activeUsers, pendingUsers, disabledUsers, totalReviews },
+    stats: { totalUsers, activeUsers, disabledUsers, totalReviews },
   };
 };
 
@@ -106,7 +104,30 @@ export const updateUserStatus = (userId: string, status: 'ACTIVE' | 'DISABLED') 
     return user;
   });
 
-export const deleteUserById = (userId: string) => prisma.user.delete({ where: { id: userId } });
+export const deleteUserById = (userId: string) =>
+  prisma.$transaction(async (tx) => {
+    const target = await tx.user.findUnique({
+      where: { id: userId },
+      select: { role: true },
+    });
+
+    if (!target) {
+      return 'not-found' as const;
+    }
+
+    if (target.role === 'ADMINISTRATOR') {
+      const administratorCount = await tx.user.count({
+        where: { role: 'ADMINISTRATOR' },
+      });
+
+      if (administratorCount <= 1) {
+        return 'last-administrator' as const;
+      }
+    }
+
+    await tx.user.delete({ where: { id: userId } });
+    return 'deleted' as const;
+  });
 
 export const createAuditLog = (input: {
   actorUserId: string | null;

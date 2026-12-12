@@ -64,6 +64,7 @@ export type TransitionReviewStatusInput = TransitionReviewStatusInputBase &
           ReviewStatus,
           typeof ReviewStatus.COMPLETED | typeof ReviewStatus.FAILED
         >;
+        isWorkerRetry?: boolean;
       }
   );
 
@@ -149,8 +150,8 @@ export const cancelReview = (userId: string, reviewId: string) =>
     newStatus: ReviewStatus.CANCELLED,
   });
 
-export const retryReview = (userId: string, reviewId: string) =>
-  applyReviewStatusTransition(
+export const retryReview = async (userId: string, reviewId: string) => {
+  const result = await applyReviewStatusTransition(
     {
       userId,
       reviewId,
@@ -158,6 +159,11 @@ export const retryReview = (userId: string, reviewId: string) =>
     },
     ReviewStatus.FAILED,
   );
+
+  await enqueueReviewJob(reviewId);
+
+  return result;
+};
 
 export const deleteReview = async (userId: string, reviewId: string) => {
   const result = await deleteReviewForUser(reviewId, userId);
@@ -221,6 +227,7 @@ export const releaseReviewForRetry = async (reviewId: string): Promise<void> => 
     await applyReviewStatusTransition({
       reviewId,
       newStatus: ReviewStatus.PENDING,
+      isWorkerRetry: true,
     });
   } catch (error) {
     if (error instanceof AppError && [404, 409].includes(error.statusCode)) {

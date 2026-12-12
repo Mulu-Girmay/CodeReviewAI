@@ -1,17 +1,9 @@
-import { createContext, useCallback, useContext, useState, type ReactNode } from 'react'
+import { useCallback, useState, type ReactNode } from 'react'
 
 import type { ToastItem, ToastOptions, ToastVariant } from './types'
 
 import { ToastContainer } from './ToastContainer'
-interface ToastContextValue {
-  success: (message: string, options?: ToastOptions) => void
-  error: (message: string, options?: ToastOptions) => void
-  warning: (message: string, options?: ToastOptions) => void
-  info: (message: string, options?: ToastOptions) => void
-  remove: (id: string) => void
-}
-
-const ToastContext = createContext<ToastContextValue | null>(null)
+import { ToastContext, type ToastContextValue } from './toastContext'
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<ToastItem[]>([])
@@ -49,14 +41,4 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       <ToastContainer toasts={toasts} onClose={remove} />
     </ToastContext.Provider>
   )
-}
-
-export function useToast() {
-  const context = useContext(ToastContext)
-
-  if (!context) {
-    throw new Error('useToast must be used within ToastProvider')
-  }
-
-  return context
 }

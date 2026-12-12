@@ -1,6 +1,23 @@
 import 'dotenv/config';
 import { z } from 'zod';
 
+const emptyStringToUndefined = (value: unknown) =>
+  typeof value === 'string' && value.trim() === '' ? undefined : value;
+
+const optionalNonEmptyString = z.preprocess(emptyStringToUndefined, z.string().optional());
+
+const trustProxySchema = z.preprocess(
+  (value) => {
+    if (typeof value === 'string') {
+      const trimmed = value.trim().toLowerCase();
+      if (trimmed === 'true') return true;
+      if (trimmed === 'false') return false;
+    }
+    return value;
+  },
+  z.union([z.boolean(), z.coerce.number().int().nonnegative()]).default(1),
+);
+
 const environmentSchema = z.object({
   PORT: z.coerce.number().int().positive().default(3000),
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
@@ -16,10 +33,12 @@ const environmentSchema = z.object({
   REDIS_HOST: z.string().default('127.0.0.1'),
   REDIS_PORT: z.coerce.number().int().positive().default(6379),
   AI_PROVIDER: z.enum(['mock', 'openai', 'gemini']).default('gemini'),
-  OPENAI_API_KEY: z.string().optional(),
-  OPENAI_MODEL: z.string().default('gpt-5.5'),
-  GEMINI_API_KEY: z.string().optional(),
-  GEMINI_MODEL: z.string().default('gemini-4-carbon'),
+  OPENAI_API_KEY: optionalNonEmptyString,
+  OPENAI_MODEL: z.preprocess(emptyStringToUndefined, z.string().default('gpt-5.5')),
+  GEMINI_API_KEY: optionalNonEmptyString,
+  GEMINI_MODEL: z.preprocess(emptyStringToUndefined, z.string().default('gemini-3.8-flash')),
+  AI_TIMEOUT_MS: z.coerce.number().int().positive().default(60_000),
+  TRUST_PROXY: trustProxySchema,
 });
 
 export type Environment = z.infer<typeof environmentSchema>;

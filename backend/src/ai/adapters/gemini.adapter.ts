@@ -4,35 +4,35 @@ import { AIReviewResponseSchema } from '../interfaces/ai.schema.js';
 import type { AIReviewRequest, AIReviewResponse } from '../interfaces/ai.types.js';
 
 const geminiResponseSchema = {
-  type: 'OBJECT',
+  type: 'object',
   properties: {
-    summary: { type: 'STRING' },
+    summary: { type: 'string' },
     findings: {
-      type: 'ARRAY',
+      type: 'array',
       items: {
-        type: 'OBJECT',
+        type: 'object',
         properties: {
           category: {
-            type: 'STRING',
+            type: 'string',
             enum: ['BUG', 'SECURITY', 'PERFORMANCE', 'CODE_QUALITY'],
           },
           severity: {
-            type: 'STRING',
+            type: 'string',
             enum: ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'INFO'],
           },
-          title: { type: 'STRING' },
-          description: { type: 'STRING' },
-          explanation: { type: 'STRING' },
+          title: { type: 'string' },
+          description: { type: 'string' },
+          explanation: { type: 'string' },
           lineStart: {
-            anyOf: [{ type: 'INTEGER' }, { type: 'NULL' }],
+            anyOf: [{ type: 'integer' }, { type: 'null' }],
           },
           lineEnd: {
-            anyOf: [{ type: 'INTEGER' }, { type: 'NULL' }],
+            anyOf: [{ type: 'integer' }, { type: 'null' }],
           },
-          locationUnverified: { type: 'BOOLEAN' },
-          recommendation: { type: 'STRING' },
+          locationUnverified: { type: 'boolean' },
+          recommendation: { type: 'string' },
           suggestedCode: {
-            anyOf: [{ type: 'STRING' }, { type: 'NULL' }],
+            anyOf: [{ type: 'string' }, { type: 'null' }],
           },
         },
         required: [
@@ -47,24 +47,15 @@ const geminiResponseSchema = {
           'recommendation',
           'suggestedCode',
         ],
-        propertyOrdering: [
-          'category',
-          'severity',
-          'title',
-          'description',
-          'explanation',
-          'lineStart',
-          'lineEnd',
-          'locationUnverified',
-          'recommendation',
-          'suggestedCode',
-        ],
+        additionalProperties: false,
       },
     },
   },
   required: ['summary', 'findings'],
-  propertyOrdering: ['summary', 'findings'],
+  additionalProperties: false,
 };
+
+const DEFAULT_AI_TIMEOUT_MS = 60_000;
 
 export class GeminiAdapter implements AIProvider {
   readonly providerName = 'gemini';
@@ -74,6 +65,7 @@ export class GeminiAdapter implements AIProvider {
   constructor(
     apiKey: string,
     readonly modelName: string,
+    private readonly timeoutMs: number = DEFAULT_AI_TIMEOUT_MS,
   ) {
     if (!apiKey.trim()) {
       throw new Error('Gemini API key is required');
@@ -117,6 +109,7 @@ ${request.sourceCode}
       config: {
         responseMimeType: 'application/json',
         responseJsonSchema: geminiResponseSchema,
+        abortSignal: AbortSignal.timeout(this.timeoutMs),
       },
     });
 

@@ -11,7 +11,7 @@ export function AppSwitch({
   const switchId = id ?? props.name
 
   return (
-    <div className="flex items-center justify-between gap-4">
+    <div className={`flex items-center justify-between gap-4 ${className}`}>
       {(label || description) && (
         <div className="flex-1">
           {label && (

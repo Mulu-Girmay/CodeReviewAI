@@ -91,30 +91,7 @@ describe('POST /api/auth/login (Integration)', () => {
 
     expect(response.status).toBe(401);
   });
-  it('should return 403 when account is not verified', async () => {
-    await prisma.user.updateMany({
-      where: { email: testEmail },
-      data: { status: 'PENDING_VERIFICATION' },
-    });
-
-    const response = await request(app).post('/api/auth/login').send({
-      email: testEmail,
-      password: testPassword,
-    });
-
-    expect(response.status).toBe(401);
-
-    const user = await prisma.user.findFirst({
-      where: { email: testEmail },
-    });
-
-    const refreshTokens = await prisma.refreshToken.findMany({
-      where: { userId: user!.id },
-    });
-
-    expect(refreshTokens).toHaveLength(0);
-  });
-  it('should return 403 when account is disabled', async () => {
+  it('should return 401 when account is disabled', async () => {
     await prisma.user.updateMany({
       where: { email: testEmail },
       data: { status: 'DISABLED' },

@@ -5,6 +5,7 @@ import { requestLogger } from '../middleware/requestLogger.js';
 
 export const createExpressApp = (): Express => {
   const app = express();
+  app.set('trust proxy', env.TRUST_PROXY);
 
   // Log incoming HTTP requests.
   app.use(requestLogger);
