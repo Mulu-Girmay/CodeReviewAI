@@ -51,6 +51,7 @@ export interface ReviewFinding {
   locationUnverified: boolean
   recommendation: string
   suggestedCode: string | null
+  guidelineRefs?: string[]
   createdAt: string
 }
 

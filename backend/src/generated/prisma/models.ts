@@ -16,4 +16,5 @@ export type * from './models/ProviderActivity.js';
 export type * from './models/RefreshToken.js';
 export type * from './models/AuditLog.js';
 export type * from './models/UsageRecord.js';
+export type * from './models/KnowledgeChunk.js';
 export type * from './commonInputTypes.js';

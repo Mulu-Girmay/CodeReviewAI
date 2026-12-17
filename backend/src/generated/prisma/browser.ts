@@ -61,3 +61,8 @@ export type AuditLog = Prisma.AuditLogModel;
  *
  */
 export type UsageRecord = Prisma.UsageRecordModel;
+/**
+ * Model KnowledgeChunk
+ *
+ */
+export type KnowledgeChunk = Prisma.KnowledgeChunkModel;

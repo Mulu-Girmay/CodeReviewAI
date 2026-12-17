@@ -2,7 +2,7 @@ import { GoogleGenAI } from '@google/genai';
 import type { AIProvider } from '../interfaces/ai-provider.interface.js';
 import { AIReviewResponseSchema } from '../interfaces/ai.schema.js';
 import type { AIReviewRequest, AIReviewResponse } from '../interfaces/ai.types.js';
-
+import { formatGuidelinesForPrompt } from '../rag/guidelines.js';
 const geminiResponseSchema = {
   type: 'object',
   properties: {
@@ -37,6 +37,10 @@ const geminiResponseSchema = {
           suggestedCode: {
             anyOf: [{ type: 'string' }, { type: 'null' }],
           },
+          guidelineIds: {
+            type: 'array',
+            items: { type: 'string' },
+          },
         },
         required: [
           'category',
@@ -49,6 +53,7 @@ const geminiResponseSchema = {
           'locationUnverified',
           'recommendation',
           'suggestedCode',
+          'guidelineIds',
         ],
         additionalProperties: false,
       },
@@ -99,10 +104,11 @@ Important rules:
 - Return a concise overall summary.
 - Return an empty findings array if no meaningful issues are found.
 - Provide fixedCode as the complete, ready-to-use corrected version of the submitted source code that resolves all reported issues while preserving intended behavior (or null if no changes are needed).
+- Set guidelineIds to the ids of reference guidelines that support a finding. Use an empty array when none apply or when no guidelines are provided. Never invent an id.
 - Do not execute the submitted code.
 
 Programming language: ${request.programmingLanguage}
-
+${formatGuidelinesForPrompt(request.guidelines)}
 Review this source code:
 
 <source_code>

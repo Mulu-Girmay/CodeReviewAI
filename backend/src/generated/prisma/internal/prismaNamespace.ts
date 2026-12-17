@@ -399,6 +399,7 @@ export const ModelName = {
   RefreshToken: 'RefreshToken',
   AuditLog: 'AuditLog',
   UsageRecord: 'UsageRecord',
+  KnowledgeChunk: 'KnowledgeChunk',
 } as const;
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName];
@@ -427,7 +428,8 @@ export type TypeMap<
       | 'providerActivity'
       | 'refreshToken'
       | 'auditLog'
-      | 'usageRecord';
+      | 'usageRecord'
+      | 'knowledgeChunk';
     txIsolationLevel: TransactionIsolationLevel;
   };
   model: {
@@ -1102,6 +1104,81 @@ export type TypeMap<
         };
       };
     };
+    KnowledgeChunk: {
+      payload: Prisma.$KnowledgeChunkPayload<ExtArgs>;
+      fields: Prisma.KnowledgeChunkFieldRefs;
+      operations: {
+        findUnique: {
+          args: Prisma.KnowledgeChunkFindUniqueArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$KnowledgeChunkPayload> | null;
+        };
+        findUniqueOrThrow: {
+          args: Prisma.KnowledgeChunkFindUniqueOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$KnowledgeChunkPayload>;
+        };
+        findFirst: {
+          args: Prisma.KnowledgeChunkFindFirstArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$KnowledgeChunkPayload> | null;
+        };
+        findFirstOrThrow: {
+          args: Prisma.KnowledgeChunkFindFirstOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$KnowledgeChunkPayload>;
+        };
+        findMany: {
+          args: Prisma.KnowledgeChunkFindManyArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$KnowledgeChunkPayload>[];
+        };
+        create: {
+          args: Prisma.KnowledgeChunkCreateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$KnowledgeChunkPayload>;
+        };
+        createMany: {
+          args: Prisma.KnowledgeChunkCreateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        createManyAndReturn: {
+          args: Prisma.KnowledgeChunkCreateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$KnowledgeChunkPayload>[];
+        };
+        delete: {
+          args: Prisma.KnowledgeChunkDeleteArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$KnowledgeChunkPayload>;
+        };
+        update: {
+          args: Prisma.KnowledgeChunkUpdateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$KnowledgeChunkPayload>;
+        };
+        deleteMany: {
+          args: Prisma.KnowledgeChunkDeleteManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateMany: {
+          args: Prisma.KnowledgeChunkUpdateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateManyAndReturn: {
+          args: Prisma.KnowledgeChunkUpdateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$KnowledgeChunkPayload>[];
+        };
+        upsert: {
+          args: Prisma.KnowledgeChunkUpsertArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$KnowledgeChunkPayload>;
+        };
+        aggregate: {
+          args: Prisma.KnowledgeChunkAggregateArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.AggregateKnowledgeChunk>;
+        };
+        groupBy: {
+          args: Prisma.KnowledgeChunkGroupByArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.KnowledgeChunkGroupByOutputType>[];
+        };
+        count: {
+          args: Prisma.KnowledgeChunkCountArgs<ExtArgs>;
+          result:
+            runtime.Types.Utils.Optional<Prisma.KnowledgeChunkCountAggregateOutputType> | number;
+        };
+      };
+    };
   };
 } & {
   other: {
@@ -1215,6 +1292,7 @@ export const FindingScalarFieldEnum = {
   locationUnverified: 'locationUnverified',
   recommendation: 'recommendation',
   suggestedCode: 'suggestedCode',
+  guidelineRefs: 'guidelineRefs',
   createdAt: 'createdAt',
 } as const;
 
@@ -1295,6 +1373,24 @@ export const UsageRecordScalarFieldEnum = {
 
 export type UsageRecordScalarFieldEnum =
   (typeof UsageRecordScalarFieldEnum)[keyof typeof UsageRecordScalarFieldEnum];
+
+export const KnowledgeChunkScalarFieldEnum = {
+  id: 'id',
+  ruleId: 'ruleId',
+  title: 'title',
+  category: 'category',
+  languages: 'languages',
+  externalRefs: 'externalRefs',
+  content: 'content',
+  contentHash: 'contentHash',
+  embeddingModel: 'embeddingModel',
+  embedding: 'embedding',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+} as const;
+
+export type KnowledgeChunkScalarFieldEnum =
+  (typeof KnowledgeChunkScalarFieldEnum)[keyof typeof KnowledgeChunkScalarFieldEnum];
 
 export const SortOrder = {
   asc: 'asc',
@@ -1547,14 +1643,14 @@ export type JsonFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'J
 export type EnumQueryModeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'QueryMode'>;
 
 /**
- * Reference to a field of type 'Float'
- */
-export type FloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float'>;
-
-/**
  * Reference to a field of type 'Float[]'
  */
 export type ListFloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float[]'>;
+
+/**
+ * Reference to a field of type 'Float'
+ */
+export type FloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float'>;
 
 /**
  * Batch Payload for updateMany & deleteMany & createMany
@@ -1722,6 +1818,7 @@ export type GlobalOmitConfig = {
   refreshToken?: Prisma.RefreshTokenOmit;
   auditLog?: Prisma.AuditLogOmit;
   usageRecord?: Prisma.UsageRecordOmit;
+  knowledgeChunk?: Prisma.KnowledgeChunkOmit;
 };
 
 /* Types for Logging */

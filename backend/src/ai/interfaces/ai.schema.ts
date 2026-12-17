@@ -17,6 +17,11 @@ export const AIFindingSchema = z
 
     recommendation: z.string().trim().min(1),
     suggestedCode: z.string().nullable(),
+
+    guidelineIds: z
+      .array(z.string().trim().min(1))
+      .optional()
+      .transform((ids) => ids ?? []),
   })
   .strict()
   .superRefine((finding, ctx) => {

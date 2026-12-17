@@ -1,7 +1,7 @@
 import { FailureReason, InputType, ReviewStatus } from '../../generated/prisma/enums.js';
 import { prisma } from '../../infrastructure/database/db.js';
 import type { ReviewListQuery, ReviewSubmissionInput } from './review.validation.js';
-import type { AIFinding } from '../../ai/interfaces/ai.types.js';
+import type { ReviewFindingInput } from '../../ai/interfaces/ai.types.js';
 const TIMEOUT_RETRY_REASON = 'TIMEOUT_RETRY';
 const WORKER_RETRY_REASON = 'WORKER_RETRY';
 const EXPLICIT_RETRY_REASON = 'EXPLICIT_RETRY';
@@ -290,6 +290,7 @@ export const findReviewForUser = async (reviewId: string, userId: string) => {
           locationUnverified: true,
           recommendation: true,
           suggestedCode: true,
+          guidelineRefs: true,
           createdAt: true,
         },
       },
@@ -358,7 +359,7 @@ export type CompleteReviewRecordInput = {
   provider: string;
   model: string;
   promptVersion: string;
-  findings: AIFinding[];
+  findings: ReviewFindingInput[];
   transitionedAt: Date;
 };
 
@@ -409,6 +410,7 @@ export const completeReviewRecord = async (
           locationUnverified: finding.locationUnverified,
           recommendation: finding.recommendation,
           suggestedCode: finding.suggestedCode,
+          guidelineRefs: finding.guidelineRefs ?? [],
         })),
       });
     }

@@ -24,6 +24,7 @@ export class MockAIAdapter implements AIProvider {
           recommendation:
             'Replace the Mock adapter with a real AI provider for actual code analysis.',
           suggestedCode: null,
+          guidelineIds: [],
         },
       ],
     };

@@ -57,6 +57,7 @@ export const ModelName = {
   RefreshToken: 'RefreshToken',
   AuditLog: 'AuditLog',
   UsageRecord: 'UsageRecord',
+  KnowledgeChunk: 'KnowledgeChunk',
 } as const;
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName];
@@ -149,6 +150,7 @@ export const FindingScalarFieldEnum = {
   locationUnverified: 'locationUnverified',
   recommendation: 'recommendation',
   suggestedCode: 'suggestedCode',
+  guidelineRefs: 'guidelineRefs',
   createdAt: 'createdAt',
 } as const;
 
@@ -229,6 +231,24 @@ export const UsageRecordScalarFieldEnum = {
 
 export type UsageRecordScalarFieldEnum =
   (typeof UsageRecordScalarFieldEnum)[keyof typeof UsageRecordScalarFieldEnum];
+
+export const KnowledgeChunkScalarFieldEnum = {
+  id: 'id',
+  ruleId: 'ruleId',
+  title: 'title',
+  category: 'category',
+  languages: 'languages',
+  externalRefs: 'externalRefs',
+  content: 'content',
+  contentHash: 'contentHash',
+  embeddingModel: 'embeddingModel',
+  embedding: 'embedding',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+} as const;
+
+export type KnowledgeChunkScalarFieldEnum =
+  (typeof KnowledgeChunkScalarFieldEnum)[keyof typeof KnowledgeChunkScalarFieldEnum];
 
 export const SortOrder = {
   asc: 'asc',

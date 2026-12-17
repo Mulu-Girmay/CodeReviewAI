@@ -196,6 +196,7 @@ model Finding {
   recommendation String  @db.Text
   suggestedCode  String? @db.Text
 
+  guidelineRefs String[] @default([])
   createdAt DateTime @default(now()) @db.Timestamptz(6)
 
   review Review @relation(fields: [reviewId], references: [id], onDelete: Cascade)
@@ -328,4 +329,25 @@ model UsageRecord {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, date])
+}
+
+model KnowledgeChunk {
+  id String @id @default(uuid()) @db.Uuid
+
+  ruleId       String                @unique @db.VarChar(64)
+  title        String                @db.VarChar(255)
+  category     FindingCategory
+  languages    ProgrammingLanguage[]
+  externalRefs String[]
+  content      String                @db.Text
+
+  // Re-embed only when the text or the embedding model changes.
+  contentHash    String  @db.VarChar(64)
+  embeddingModel String  @db.VarChar(100)
+  embedding      Float[]
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  @@index([category])
 }

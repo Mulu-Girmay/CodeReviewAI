@@ -236,6 +236,7 @@ describe('createReviewRecord', () => {
             locationUnverified: true,
             recommendation: true,
             suggestedCode: true,
+            guidelineRefs: true,
             createdAt: true,
           },
         },

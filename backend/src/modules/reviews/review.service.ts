@@ -15,7 +15,7 @@ import {
 } from './review.repository.js';
 import type { ReviewListQuery, ReviewSubmissionInput } from './review.validation.js';
 import { completeReviewRecord } from './review.repository.js';
-import type { AIFinding } from '../../ai/interfaces/ai.types.js';
+import type { ReviewFindingInput } from '../../ai/interfaces/ai.types.js';
 const REVIEW_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 
 export const createReview = async (user: AuthenticatedUser, input: ReviewSubmissionInput) => {
@@ -275,7 +275,7 @@ export const getReviewSource = async (reviewId: string) => {
 type CompleteReviewInput = {
   summary: string;
   fixedCode: string | null;
-  findings: AIFinding[];
+  findings: ReviewFindingInput[];
   provider: string;
   model: string;
   promptVersion: string;

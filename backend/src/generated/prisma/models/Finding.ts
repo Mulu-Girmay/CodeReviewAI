@@ -80,6 +80,7 @@ export type FindingCountAggregateOutputType = {
   locationUnverified: number;
   recommendation: number;
   suggestedCode: number;
+  guidelineRefs: number;
   createdAt: number;
   _all: number;
 };
@@ -139,6 +140,7 @@ export type FindingCountAggregateInputType = {
   locationUnverified?: true;
   recommendation?: true;
   suggestedCode?: true;
+  guidelineRefs?: true;
   createdAt?: true;
   _all?: true;
 };
@@ -243,6 +245,7 @@ export type FindingGroupByOutputType = {
   locationUnverified: boolean;
   recommendation: string;
   suggestedCode: string | null;
+  guidelineRefs: string[];
   createdAt: Date;
   _count: FindingCountAggregateOutputType | null;
   _avg: FindingAvgAggregateOutputType | null;
@@ -279,6 +282,7 @@ export type FindingWhereInput = {
   locationUnverified?: Prisma.BoolFilter<'Finding'> | boolean;
   recommendation?: Prisma.StringFilter<'Finding'> | string;
   suggestedCode?: Prisma.StringNullableFilter<'Finding'> | string | null;
+  guidelineRefs?: Prisma.StringNullableListFilter<'Finding'>;
   createdAt?: Prisma.DateTimeFilter<'Finding'> | Date | string;
   review?: Prisma.XOR<Prisma.ReviewScalarRelationFilter, Prisma.ReviewWhereInput>;
 };
@@ -296,6 +300,7 @@ export type FindingOrderByWithRelationInput = {
   locationUnverified?: Prisma.SortOrder;
   recommendation?: Prisma.SortOrder;
   suggestedCode?: Prisma.SortOrderInput | Prisma.SortOrder;
+  guidelineRefs?: Prisma.SortOrder;
   createdAt?: Prisma.SortOrder;
   review?: Prisma.ReviewOrderByWithRelationInput;
 };
@@ -317,6 +322,7 @@ export type FindingWhereUniqueInput = Prisma.AtLeast<
     locationUnverified?: Prisma.BoolFilter<'Finding'> | boolean;
     recommendation?: Prisma.StringFilter<'Finding'> | string;
     suggestedCode?: Prisma.StringNullableFilter<'Finding'> | string | null;
+    guidelineRefs?: Prisma.StringNullableListFilter<'Finding'>;
     createdAt?: Prisma.DateTimeFilter<'Finding'> | Date | string;
     review?: Prisma.XOR<Prisma.ReviewScalarRelationFilter, Prisma.ReviewWhereInput>;
   },
@@ -336,6 +342,7 @@ export type FindingOrderByWithAggregationInput = {
   locationUnverified?: Prisma.SortOrder;
   recommendation?: Prisma.SortOrder;
   suggestedCode?: Prisma.SortOrderInput | Prisma.SortOrder;
+  guidelineRefs?: Prisma.SortOrder;
   createdAt?: Prisma.SortOrder;
   _count?: Prisma.FindingCountOrderByAggregateInput;
   _avg?: Prisma.FindingAvgOrderByAggregateInput;
@@ -362,6 +369,7 @@ export type FindingScalarWhereWithAggregatesInput = {
   locationUnverified?: Prisma.BoolWithAggregatesFilter<'Finding'> | boolean;
   recommendation?: Prisma.StringWithAggregatesFilter<'Finding'> | string;
   suggestedCode?: Prisma.StringNullableWithAggregatesFilter<'Finding'> | string | null;
+  guidelineRefs?: Prisma.StringNullableListFilter<'Finding'>;
   createdAt?: Prisma.DateTimeWithAggregatesFilter<'Finding'> | Date | string;
 };
 
@@ -377,6 +385,7 @@ export type FindingCreateInput = {
   locationUnverified?: boolean;
   recommendation: string;
   suggestedCode?: string | null;
+  guidelineRefs?: Prisma.FindingCreateguidelineRefsInput | string[];
   createdAt?: Date | string;
   review: Prisma.ReviewCreateNestedOneWithoutFindingsInput;
 };
@@ -394,6 +403,7 @@ export type FindingUncheckedCreateInput = {
   locationUnverified?: boolean;
   recommendation: string;
   suggestedCode?: string | null;
+  guidelineRefs?: Prisma.FindingCreateguidelineRefsInput | string[];
   createdAt?: Date | string;
 };
 
@@ -409,6 +419,7 @@ export type FindingUpdateInput = {
   locationUnverified?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   recommendation?: Prisma.StringFieldUpdateOperationsInput | string;
   suggestedCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  guidelineRefs?: Prisma.FindingUpdateguidelineRefsInput | string[];
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   review?: Prisma.ReviewUpdateOneRequiredWithoutFindingsNestedInput;
 };
@@ -426,6 +437,7 @@ export type FindingUncheckedUpdateInput = {
   locationUnverified?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   recommendation?: Prisma.StringFieldUpdateOperationsInput | string;
   suggestedCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  guidelineRefs?: Prisma.FindingUpdateguidelineRefsInput | string[];
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 };
 
@@ -442,6 +454,7 @@ export type FindingCreateManyInput = {
   locationUnverified?: boolean;
   recommendation: string;
   suggestedCode?: string | null;
+  guidelineRefs?: Prisma.FindingCreateguidelineRefsInput | string[];
   createdAt?: Date | string;
 };
 
@@ -457,6 +470,7 @@ export type FindingUpdateManyMutationInput = {
   locationUnverified?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   recommendation?: Prisma.StringFieldUpdateOperationsInput | string;
   suggestedCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  guidelineRefs?: Prisma.FindingUpdateguidelineRefsInput | string[];
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 };
 
@@ -473,6 +487,7 @@ export type FindingUncheckedUpdateManyInput = {
   locationUnverified?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   recommendation?: Prisma.StringFieldUpdateOperationsInput | string;
   suggestedCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  guidelineRefs?: Prisma.FindingUpdateguidelineRefsInput | string[];
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 };
 
@@ -484,6 +499,14 @@ export type FindingListRelationFilter = {
 
 export type FindingOrderByRelationAggregateInput = {
   _count?: Prisma.SortOrder;
+};
+
+export type StringNullableListFilter<$PrismaModel = never> = {
+  equals?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel> | null;
+  has?: string | Prisma.StringFieldRefInput<$PrismaModel> | null;
+  hasEvery?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel>;
+  hasSome?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel>;
+  isEmpty?: boolean;
 };
 
 export type FindingCountOrderByAggregateInput = {
@@ -499,6 +522,7 @@ export type FindingCountOrderByAggregateInput = {
   locationUnverified?: Prisma.SortOrder;
   recommendation?: Prisma.SortOrder;
   suggestedCode?: Prisma.SortOrder;
+  guidelineRefs?: Prisma.SortOrder;
   createdAt?: Prisma.SortOrder;
 };
 
@@ -630,6 +654,10 @@ export type FindingUncheckedUpdateManyWithoutReviewNestedInput = {
   deleteMany?: Prisma.FindingScalarWhereInput | Prisma.FindingScalarWhereInput[];
 };
 
+export type FindingCreateguidelineRefsInput = {
+  set: string[];
+};
+
 export type EnumFindingCategoryFieldUpdateOperationsInput = {
   set?: $Enums.FindingCategory;
 };
@@ -646,6 +674,11 @@ export type NullableIntFieldUpdateOperationsInput = {
   divide?: number;
 };
 
+export type FindingUpdateguidelineRefsInput = {
+  set?: string[];
+  push?: string | string[];
+};
+
 export type FindingCreateWithoutReviewInput = {
   id?: string;
   category: $Enums.FindingCategory;
@@ -658,6 +691,7 @@ export type FindingCreateWithoutReviewInput = {
   locationUnverified?: boolean;
   recommendation: string;
   suggestedCode?: string | null;
+  guidelineRefs?: Prisma.FindingCreateguidelineRefsInput | string[];
   createdAt?: Date | string;
 };
 
@@ -673,6 +707,7 @@ export type FindingUncheckedCreateWithoutReviewInput = {
   locationUnverified?: boolean;
   recommendation: string;
   suggestedCode?: string | null;
+  guidelineRefs?: Prisma.FindingCreateguidelineRefsInput | string[];
   createdAt?: Date | string;
 };
 
@@ -733,6 +768,7 @@ export type FindingScalarWhereInput = {
   locationUnverified?: Prisma.BoolFilter<'Finding'> | boolean;
   recommendation?: Prisma.StringFilter<'Finding'> | string;
   suggestedCode?: Prisma.StringNullableFilter<'Finding'> | string | null;
+  guidelineRefs?: Prisma.StringNullableListFilter<'Finding'>;
   createdAt?: Prisma.DateTimeFilter<'Finding'> | Date | string;
 };
 
@@ -748,6 +784,7 @@ export type FindingCreateManyReviewInput = {
   locationUnverified?: boolean;
   recommendation: string;
   suggestedCode?: string | null;
+  guidelineRefs?: Prisma.FindingCreateguidelineRefsInput | string[];
   createdAt?: Date | string;
 };
 
@@ -763,6 +800,7 @@ export type FindingUpdateWithoutReviewInput = {
   locationUnverified?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   recommendation?: Prisma.StringFieldUpdateOperationsInput | string;
   suggestedCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  guidelineRefs?: Prisma.FindingUpdateguidelineRefsInput | string[];
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 };
 
@@ -778,6 +816,7 @@ export type FindingUncheckedUpdateWithoutReviewInput = {
   locationUnverified?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   recommendation?: Prisma.StringFieldUpdateOperationsInput | string;
   suggestedCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  guidelineRefs?: Prisma.FindingUpdateguidelineRefsInput | string[];
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 };
 
@@ -793,6 +832,7 @@ export type FindingUncheckedUpdateManyWithoutReviewInput = {
   locationUnverified?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   recommendation?: Prisma.StringFieldUpdateOperationsInput | string;
   suggestedCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  guidelineRefs?: Prisma.FindingUpdateguidelineRefsInput | string[];
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 };
 
@@ -812,6 +852,7 @@ export type FindingSelect<
     locationUnverified?: boolean;
     recommendation?: boolean;
     suggestedCode?: boolean;
+    guidelineRefs?: boolean;
     createdAt?: boolean;
     review?: boolean | Prisma.ReviewDefaultArgs<ExtArgs>;
   },
@@ -834,6 +875,7 @@ export type FindingSelectCreateManyAndReturn<
     locationUnverified?: boolean;
     recommendation?: boolean;
     suggestedCode?: boolean;
+    guidelineRefs?: boolean;
     createdAt?: boolean;
     review?: boolean | Prisma.ReviewDefaultArgs<ExtArgs>;
   },
@@ -856,6 +898,7 @@ export type FindingSelectUpdateManyAndReturn<
     locationUnverified?: boolean;
     recommendation?: boolean;
     suggestedCode?: boolean;
+    guidelineRefs?: boolean;
     createdAt?: boolean;
     review?: boolean | Prisma.ReviewDefaultArgs<ExtArgs>;
   },
@@ -875,6 +918,7 @@ export type FindingSelectScalar = {
   locationUnverified?: boolean;
   recommendation?: boolean;
   suggestedCode?: boolean;
+  guidelineRefs?: boolean;
   createdAt?: boolean;
 };
 
@@ -893,6 +937,7 @@ export type FindingOmit<
   | 'locationUnverified'
   | 'recommendation'
   | 'suggestedCode'
+  | 'guidelineRefs'
   | 'createdAt',
   ExtArgs['result']['finding']
 >;
@@ -933,6 +978,7 @@ export type $FindingPayload<
       locationUnverified: boolean;
       recommendation: string;
       suggestedCode: string | null;
+      guidelineRefs: string[];
       createdAt: Date;
     },
     ExtArgs['result']['finding']
@@ -1506,6 +1552,7 @@ export interface FindingFieldRefs {
   readonly locationUnverified: Prisma.FieldRef<'Finding', 'Boolean'>;
   readonly recommendation: Prisma.FieldRef<'Finding', 'String'>;
   readonly suggestedCode: Prisma.FieldRef<'Finding', 'String'>;
+  readonly guidelineRefs: Prisma.FieldRef<'Finding', 'String[]'>;
   readonly createdAt: Prisma.FieldRef<'Finding', 'DateTime'>;
 }
 

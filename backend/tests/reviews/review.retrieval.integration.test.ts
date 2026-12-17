@@ -218,6 +218,7 @@ describe('Review retrieval API', () => {
         'locationUnverified',
         'recommendation',
         'suggestedCode',
+        'guidelineRefs',
         'createdAt',
       ].sort(),
     );

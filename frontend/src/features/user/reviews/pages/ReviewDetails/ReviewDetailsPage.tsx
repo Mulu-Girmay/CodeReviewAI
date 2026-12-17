@@ -207,6 +207,16 @@ function FindingCard({
         <h3 className="font-semibold text-text-primary">{finding.title}</h3>
         <p className="mt-1 text-sm leading-6 text-text-secondary">{finding.description}</p>
       </div>
+      {finding.guidelineRefs && finding.guidelineRefs.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2" aria-label="Based on guidelines">
+          <span className="text-xs text-text-secondary">Based on</span>
+          {finding.guidelineRefs.map((reference) => (
+            <Badge key={reference} variant="info" size="sm">
+              {reference}
+            </Badge>
+          ))}
+        </div>
+      )}
       <details className="group">
         <summary className="cursor-pointer text-sm font-medium text-text-primary">
           Recommendation

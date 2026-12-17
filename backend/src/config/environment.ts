@@ -38,6 +38,14 @@ const environmentSchema = z.object({
   GEMINI_API_KEY: optionalNonEmptyString,
   GEMINI_MODEL: z.preprocess(emptyStringToUndefined, z.string().default('gemini-3.8-flash')),
   AI_TIMEOUT_MS: z.coerce.number().int().positive().default(60_000),
+  RAG_ENABLED: z.preprocess(
+    (value) => (typeof value === 'string' ? value.trim().toLowerCase() === 'true' : value),
+    z.boolean().default(false),
+  ),
+  EMBEDDING_MODEL: z.preprocess(emptyStringToUndefined, z.string().default('gemini-embedding-001')),
+  EMBEDDING_DIMENSIONS: z.coerce.number().int().positive().default(768),
+  RAG_TOP_K: z.coerce.number().int().min(1).max(10).default(4),
+  RAG_MIN_SCORE: z.coerce.number().min(-1).max(1).default(0.5),
   TRUST_PROXY: trustProxySchema,
 });
 
