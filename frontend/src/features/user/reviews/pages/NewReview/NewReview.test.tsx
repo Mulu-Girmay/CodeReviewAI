@@ -69,6 +69,7 @@ describe('NewReviewPage', () => {
     expect(createReviewMock).toHaveBeenCalledWith({
       inputType: 'PASTE',
       programmingLanguage: 'TYPESCRIPT',
+      explanationLevel: 'standard',
       sourceCode: 'const answer = 42;',
     })
   })
@@ -92,6 +93,7 @@ describe('NewReviewPage', () => {
       inputType: 'FILE_UPLOAD',
       fileName: 'main.py',
       programmingLanguage: 'TYPESCRIPT',
+      explanationLevel: 'standard',
       sourceCode: 'print("hello")',
     })
   })
@@ -181,6 +183,20 @@ describe('NewReviewPage', () => {
       ),
     ).toBeInTheDocument()
     expect(screen.queryByText('Review details')).not.toBeInTheDocument()
+  })
+
+  it('toggles beginner mode on and submits with beginner explanationLevel', async () => {
+    const user = userEvent.setup()
+    renderPage()
+
+    await user.click(screen.getByRole('switch', { name: /Beginner mode/i }))
+    await user.type(screen.getByRole('textbox', { name: 'Source code' }), 'const x = 1;')
+    await user.click(screen.getByRole('button', { name: 'Analyze code' }))
+
+    expect(await screen.findByText('Review details')).toBeInTheDocument()
+    expect(createReviewMock).toHaveBeenCalledWith(
+      expect.objectContaining({ explanationLevel: 'beginner' }),
+    )
   })
 
   it('pre-fills source code and language when editing an existing review', () => {

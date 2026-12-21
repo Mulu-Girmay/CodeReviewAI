@@ -55,6 +55,8 @@ const fileNameSchema = z
 const commonReviewFields = {
   programmingLanguage: z.enum(ProgrammingLanguage),
   sourceCode: sourceCodeSchema,
+  // Optional learning mode: beginner asks the model for plain-language explanations.
+  explanationLevel: z.enum(['standard', 'beginner']).default('standard'),
 };
 
 const pasteReviewSchema = z.strictObject({

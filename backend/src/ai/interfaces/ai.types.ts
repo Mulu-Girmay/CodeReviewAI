@@ -12,6 +12,11 @@ export type AIReviewRequest = {
   programmingLanguage: string;
   /** Guidelines retrieved by RAG. Absent or empty when RAG is off. */
   guidelines?: RetrievedGuideline[];
+  /**
+   * Explanation level for learning mode. "beginner" asks providers for plain-language
+   * explanations with a small analogy; the JSON response schema stays identical.
+   */
+  explanationLevel?: 'standard' | 'beginner';
 };
 
 /** Token usage reported by the provider for one review call. */

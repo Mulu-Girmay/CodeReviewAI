@@ -14,6 +14,7 @@ import {
   getDefaultReviewLanguage,
   reviewLanguageOptions,
 } from '../../../../shared/settings/reviewPreferences'
+import { AppSwitch } from '../../../../../components/ui/Switch/AppSwitch'
 import { CodeEditor } from '../../components/CodeEditor'
 import { CodeClipboardMenu } from '../../components/CodeClipboardMenu'
 import {
@@ -71,6 +72,7 @@ export function NewReviewPage() {
     defaultValues: {
       inputType: 'PASTE',
       programmingLanguage: getDefaultReviewLanguage(),
+      explanationLevel: 'standard' as const,
       sourceCode: '',
     },
     mode: 'onBlur',
@@ -93,6 +95,7 @@ export function NewReviewPage() {
   const inputType = useWatch({ control, name: 'inputType' })
   const sourceCode = useWatch({ control, name: 'sourceCode' })
   const programmingLanguage = useWatch({ control, name: 'programmingLanguage' })
+  const explanationLevel = useWatch({ control, name: 'explanationLevel' })
   const fileNameError = 'fileName' in errors ? errors.fileName : undefined
   const hasSourceCode = sourceCode.trim().length > 0
   const inputTypeField = register('inputType')
@@ -271,6 +274,20 @@ export function NewReviewPage() {
             required
             error={errors.programmingLanguage?.message}
           />
+
+          <div className="mt-4">
+            <AppSwitch
+              id="review-explanation-level"
+              label="Beginner mode"
+              description="Plain-language explanations with analogies"
+              checked={explanationLevel === 'beginner'}
+              onChange={(e) =>
+                setValue('explanationLevel', e.target.checked ? 'beginner' : 'standard', {
+                  shouldDirty: true,
+                })
+              }
+            />
+          </div>
 
           <div className="mt-5 rounded-md bg-background p-3">
             <h3 className="text-sm font-medium text-text-primary">Review coverage</h3>

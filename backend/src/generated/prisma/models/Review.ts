@@ -41,6 +41,7 @@ export type ReviewMinAggregateOutputType = {
   inputType: $Enums.InputType | null;
   fileName: string | null;
   programmingLanguage: $Enums.ProgrammingLanguage | null;
+  explanationLevel: string | null;
   status: $Enums.ReviewStatus | null;
   reused: boolean | null;
   contentHash: string | null;
@@ -66,6 +67,7 @@ export type ReviewMaxAggregateOutputType = {
   inputType: $Enums.InputType | null;
   fileName: string | null;
   programmingLanguage: $Enums.ProgrammingLanguage | null;
+  explanationLevel: string | null;
   status: $Enums.ReviewStatus | null;
   reused: boolean | null;
   contentHash: string | null;
@@ -91,6 +93,7 @@ export type ReviewCountAggregateOutputType = {
   inputType: number;
   fileName: number;
   programmingLanguage: number;
+  explanationLevel: number;
   status: number;
   reused: number;
   contentHash: number;
@@ -127,6 +130,7 @@ export type ReviewMinAggregateInputType = {
   inputType?: true;
   fileName?: true;
   programmingLanguage?: true;
+  explanationLevel?: true;
   status?: true;
   reused?: true;
   contentHash?: true;
@@ -152,6 +156,7 @@ export type ReviewMaxAggregateInputType = {
   inputType?: true;
   fileName?: true;
   programmingLanguage?: true;
+  explanationLevel?: true;
   status?: true;
   reused?: true;
   contentHash?: true;
@@ -177,6 +182,7 @@ export type ReviewCountAggregateInputType = {
   inputType?: true;
   fileName?: true;
   programmingLanguage?: true;
+  explanationLevel?: true;
   status?: true;
   reused?: true;
   contentHash?: true;
@@ -290,6 +296,7 @@ export type ReviewGroupByOutputType = {
   inputType: $Enums.InputType;
   fileName: string | null;
   programmingLanguage: $Enums.ProgrammingLanguage;
+  explanationLevel: string;
   status: $Enums.ReviewStatus;
   reused: boolean;
   contentHash: string;
@@ -335,6 +342,7 @@ export type ReviewWhereInput = {
   inputType?: Prisma.EnumInputTypeFilter<'Review'> | $Enums.InputType;
   fileName?: Prisma.StringNullableFilter<'Review'> | string | null;
   programmingLanguage?: Prisma.EnumProgrammingLanguageFilter<'Review'> | $Enums.ProgrammingLanguage;
+  explanationLevel?: Prisma.StringFilter<'Review'> | string;
   status?: Prisma.EnumReviewStatusFilter<'Review'> | $Enums.ReviewStatus;
   reused?: Prisma.BoolFilter<'Review'> | boolean;
   contentHash?: Prisma.StringFilter<'Review'> | string;
@@ -368,6 +376,7 @@ export type ReviewOrderByWithRelationInput = {
   inputType?: Prisma.SortOrder;
   fileName?: Prisma.SortOrderInput | Prisma.SortOrder;
   programmingLanguage?: Prisma.SortOrder;
+  explanationLevel?: Prisma.SortOrder;
   status?: Prisma.SortOrder;
   reused?: Prisma.SortOrder;
   contentHash?: Prisma.SortOrder;
@@ -403,6 +412,7 @@ export type ReviewWhereUniqueInput = Prisma.AtLeast<
     fileName?: Prisma.StringNullableFilter<'Review'> | string | null;
     programmingLanguage?:
       Prisma.EnumProgrammingLanguageFilter<'Review'> | $Enums.ProgrammingLanguage;
+    explanationLevel?: Prisma.StringFilter<'Review'> | string;
     status?: Prisma.EnumReviewStatusFilter<'Review'> | $Enums.ReviewStatus;
     reused?: Prisma.BoolFilter<'Review'> | boolean;
     contentHash?: Prisma.StringFilter<'Review'> | string;
@@ -438,6 +448,7 @@ export type ReviewOrderByWithAggregationInput = {
   inputType?: Prisma.SortOrder;
   fileName?: Prisma.SortOrderInput | Prisma.SortOrder;
   programmingLanguage?: Prisma.SortOrder;
+  explanationLevel?: Prisma.SortOrder;
   status?: Prisma.SortOrder;
   reused?: Prisma.SortOrder;
   contentHash?: Prisma.SortOrder;
@@ -472,6 +483,7 @@ export type ReviewScalarWhereWithAggregatesInput = {
   fileName?: Prisma.StringNullableWithAggregatesFilter<'Review'> | string | null;
   programmingLanguage?:
     Prisma.EnumProgrammingLanguageWithAggregatesFilter<'Review'> | $Enums.ProgrammingLanguage;
+  explanationLevel?: Prisma.StringWithAggregatesFilter<'Review'> | string;
   status?: Prisma.EnumReviewStatusWithAggregatesFilter<'Review'> | $Enums.ReviewStatus;
   reused?: Prisma.BoolWithAggregatesFilter<'Review'> | boolean;
   contentHash?: Prisma.StringWithAggregatesFilter<'Review'> | string;
@@ -497,6 +509,7 @@ export type ReviewCreateInput = {
   inputType: $Enums.InputType;
   fileName?: string | null;
   programmingLanguage: $Enums.ProgrammingLanguage;
+  explanationLevel?: string;
   status?: $Enums.ReviewStatus;
   reused?: boolean;
   contentHash: string;
@@ -527,6 +540,7 @@ export type ReviewUncheckedCreateInput = {
   inputType: $Enums.InputType;
   fileName?: string | null;
   programmingLanguage: $Enums.ProgrammingLanguage;
+  explanationLevel?: string;
   status?: $Enums.ReviewStatus;
   reused?: boolean;
   contentHash: string;
@@ -556,6 +570,7 @@ export type ReviewUpdateInput = {
   fileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   programmingLanguage?:
     Prisma.EnumProgrammingLanguageFieldUpdateOperationsInput | $Enums.ProgrammingLanguage;
+  explanationLevel?: Prisma.StringFieldUpdateOperationsInput | string;
   status?: Prisma.EnumReviewStatusFieldUpdateOperationsInput | $Enums.ReviewStatus;
   reused?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   contentHash?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -588,6 +603,7 @@ export type ReviewUncheckedUpdateInput = {
   fileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   programmingLanguage?:
     Prisma.EnumProgrammingLanguageFieldUpdateOperationsInput | $Enums.ProgrammingLanguage;
+  explanationLevel?: Prisma.StringFieldUpdateOperationsInput | string;
   status?: Prisma.EnumReviewStatusFieldUpdateOperationsInput | $Enums.ReviewStatus;
   reused?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   contentHash?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -618,6 +634,7 @@ export type ReviewCreateManyInput = {
   inputType: $Enums.InputType;
   fileName?: string | null;
   programmingLanguage: $Enums.ProgrammingLanguage;
+  explanationLevel?: string;
   status?: $Enums.ReviewStatus;
   reused?: boolean;
   contentHash: string;
@@ -643,6 +660,7 @@ export type ReviewUpdateManyMutationInput = {
   fileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   programmingLanguage?:
     Prisma.EnumProgrammingLanguageFieldUpdateOperationsInput | $Enums.ProgrammingLanguage;
+  explanationLevel?: Prisma.StringFieldUpdateOperationsInput | string;
   status?: Prisma.EnumReviewStatusFieldUpdateOperationsInput | $Enums.ReviewStatus;
   reused?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   contentHash?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -670,6 +688,7 @@ export type ReviewUncheckedUpdateManyInput = {
   fileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   programmingLanguage?:
     Prisma.EnumProgrammingLanguageFieldUpdateOperationsInput | $Enums.ProgrammingLanguage;
+  explanationLevel?: Prisma.StringFieldUpdateOperationsInput | string;
   status?: Prisma.EnumReviewStatusFieldUpdateOperationsInput | $Enums.ReviewStatus;
   reused?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   contentHash?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -706,6 +725,7 @@ export type ReviewCountOrderByAggregateInput = {
   inputType?: Prisma.SortOrder;
   fileName?: Prisma.SortOrder;
   programmingLanguage?: Prisma.SortOrder;
+  explanationLevel?: Prisma.SortOrder;
   status?: Prisma.SortOrder;
   reused?: Prisma.SortOrder;
   contentHash?: Prisma.SortOrder;
@@ -736,6 +756,7 @@ export type ReviewMaxOrderByAggregateInput = {
   inputType?: Prisma.SortOrder;
   fileName?: Prisma.SortOrder;
   programmingLanguage?: Prisma.SortOrder;
+  explanationLevel?: Prisma.SortOrder;
   status?: Prisma.SortOrder;
   reused?: Prisma.SortOrder;
   contentHash?: Prisma.SortOrder;
@@ -761,6 +782,7 @@ export type ReviewMinOrderByAggregateInput = {
   inputType?: Prisma.SortOrder;
   fileName?: Prisma.SortOrder;
   programmingLanguage?: Prisma.SortOrder;
+  explanationLevel?: Prisma.SortOrder;
   status?: Prisma.SortOrder;
   reused?: Prisma.SortOrder;
   contentHash?: Prisma.SortOrder;
@@ -992,6 +1014,7 @@ export type ReviewCreateWithoutUserInput = {
   inputType: $Enums.InputType;
   fileName?: string | null;
   programmingLanguage: $Enums.ProgrammingLanguage;
+  explanationLevel?: string;
   status?: $Enums.ReviewStatus;
   reused?: boolean;
   contentHash: string;
@@ -1020,6 +1043,7 @@ export type ReviewUncheckedCreateWithoutUserInput = {
   inputType: $Enums.InputType;
   fileName?: string | null;
   programmingLanguage: $Enums.ProgrammingLanguage;
+  explanationLevel?: string;
   status?: $Enums.ReviewStatus;
   reused?: boolean;
   contentHash: string;
@@ -1093,6 +1117,7 @@ export type ReviewScalarWhereInput = {
   inputType?: Prisma.EnumInputTypeFilter<'Review'> | $Enums.InputType;
   fileName?: Prisma.StringNullableFilter<'Review'> | string | null;
   programmingLanguage?: Prisma.EnumProgrammingLanguageFilter<'Review'> | $Enums.ProgrammingLanguage;
+  explanationLevel?: Prisma.StringFilter<'Review'> | string;
   status?: Prisma.EnumReviewStatusFilter<'Review'> | $Enums.ReviewStatus;
   reused?: Prisma.BoolFilter<'Review'> | boolean;
   contentHash?: Prisma.StringFilter<'Review'> | string;
@@ -1117,6 +1142,7 @@ export type ReviewCreateWithoutSourceInput = {
   inputType: $Enums.InputType;
   fileName?: string | null;
   programmingLanguage: $Enums.ProgrammingLanguage;
+  explanationLevel?: string;
   status?: $Enums.ReviewStatus;
   reused?: boolean;
   contentHash: string;
@@ -1146,6 +1172,7 @@ export type ReviewUncheckedCreateWithoutSourceInput = {
   inputType: $Enums.InputType;
   fileName?: string | null;
   programmingLanguage: $Enums.ProgrammingLanguage;
+  explanationLevel?: string;
   status?: $Enums.ReviewStatus;
   reused?: boolean;
   contentHash: string;
@@ -1202,6 +1229,7 @@ export type ReviewUpdateWithoutSourceInput = {
   fileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   programmingLanguage?:
     Prisma.EnumProgrammingLanguageFieldUpdateOperationsInput | $Enums.ProgrammingLanguage;
+  explanationLevel?: Prisma.StringFieldUpdateOperationsInput | string;
   status?: Prisma.EnumReviewStatusFieldUpdateOperationsInput | $Enums.ReviewStatus;
   reused?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   contentHash?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1233,6 +1261,7 @@ export type ReviewUncheckedUpdateWithoutSourceInput = {
   fileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   programmingLanguage?:
     Prisma.EnumProgrammingLanguageFieldUpdateOperationsInput | $Enums.ProgrammingLanguage;
+  explanationLevel?: Prisma.StringFieldUpdateOperationsInput | string;
   status?: Prisma.EnumReviewStatusFieldUpdateOperationsInput | $Enums.ReviewStatus;
   reused?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   contentHash?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1261,6 +1290,7 @@ export type ReviewCreateWithoutFindingsInput = {
   inputType: $Enums.InputType;
   fileName?: string | null;
   programmingLanguage: $Enums.ProgrammingLanguage;
+  explanationLevel?: string;
   status?: $Enums.ReviewStatus;
   reused?: boolean;
   contentHash: string;
@@ -1290,6 +1320,7 @@ export type ReviewUncheckedCreateWithoutFindingsInput = {
   inputType: $Enums.InputType;
   fileName?: string | null;
   programmingLanguage: $Enums.ProgrammingLanguage;
+  explanationLevel?: string;
   status?: $Enums.ReviewStatus;
   reused?: boolean;
   contentHash: string;
@@ -1346,6 +1377,7 @@ export type ReviewUpdateWithoutFindingsInput = {
   fileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   programmingLanguage?:
     Prisma.EnumProgrammingLanguageFieldUpdateOperationsInput | $Enums.ProgrammingLanguage;
+  explanationLevel?: Prisma.StringFieldUpdateOperationsInput | string;
   status?: Prisma.EnumReviewStatusFieldUpdateOperationsInput | $Enums.ReviewStatus;
   reused?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   contentHash?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1377,6 +1409,7 @@ export type ReviewUncheckedUpdateWithoutFindingsInput = {
   fileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   programmingLanguage?:
     Prisma.EnumProgrammingLanguageFieldUpdateOperationsInput | $Enums.ProgrammingLanguage;
+  explanationLevel?: Prisma.StringFieldUpdateOperationsInput | string;
   status?: Prisma.EnumReviewStatusFieldUpdateOperationsInput | $Enums.ReviewStatus;
   reused?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   contentHash?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1405,6 +1438,7 @@ export type ReviewCreateWithoutStatusHistoryInput = {
   inputType: $Enums.InputType;
   fileName?: string | null;
   programmingLanguage: $Enums.ProgrammingLanguage;
+  explanationLevel?: string;
   status?: $Enums.ReviewStatus;
   reused?: boolean;
   contentHash: string;
@@ -1434,6 +1468,7 @@ export type ReviewUncheckedCreateWithoutStatusHistoryInput = {
   inputType: $Enums.InputType;
   fileName?: string | null;
   programmingLanguage: $Enums.ProgrammingLanguage;
+  explanationLevel?: string;
   status?: $Enums.ReviewStatus;
   reused?: boolean;
   contentHash: string;
@@ -1490,6 +1525,7 @@ export type ReviewUpdateWithoutStatusHistoryInput = {
   fileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   programmingLanguage?:
     Prisma.EnumProgrammingLanguageFieldUpdateOperationsInput | $Enums.ProgrammingLanguage;
+  explanationLevel?: Prisma.StringFieldUpdateOperationsInput | string;
   status?: Prisma.EnumReviewStatusFieldUpdateOperationsInput | $Enums.ReviewStatus;
   reused?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   contentHash?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1521,6 +1557,7 @@ export type ReviewUncheckedUpdateWithoutStatusHistoryInput = {
   fileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   programmingLanguage?:
     Prisma.EnumProgrammingLanguageFieldUpdateOperationsInput | $Enums.ProgrammingLanguage;
+  explanationLevel?: Prisma.StringFieldUpdateOperationsInput | string;
   status?: Prisma.EnumReviewStatusFieldUpdateOperationsInput | $Enums.ReviewStatus;
   reused?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   contentHash?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1549,6 +1586,7 @@ export type ReviewCreateWithoutProviderActivitiesInput = {
   inputType: $Enums.InputType;
   fileName?: string | null;
   programmingLanguage: $Enums.ProgrammingLanguage;
+  explanationLevel?: string;
   status?: $Enums.ReviewStatus;
   reused?: boolean;
   contentHash: string;
@@ -1578,6 +1616,7 @@ export type ReviewUncheckedCreateWithoutProviderActivitiesInput = {
   inputType: $Enums.InputType;
   fileName?: string | null;
   programmingLanguage: $Enums.ProgrammingLanguage;
+  explanationLevel?: string;
   status?: $Enums.ReviewStatus;
   reused?: boolean;
   contentHash: string;
@@ -1634,6 +1673,7 @@ export type ReviewUpdateWithoutProviderActivitiesInput = {
   fileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   programmingLanguage?:
     Prisma.EnumProgrammingLanguageFieldUpdateOperationsInput | $Enums.ProgrammingLanguage;
+  explanationLevel?: Prisma.StringFieldUpdateOperationsInput | string;
   status?: Prisma.EnumReviewStatusFieldUpdateOperationsInput | $Enums.ReviewStatus;
   reused?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   contentHash?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1665,6 +1705,7 @@ export type ReviewUncheckedUpdateWithoutProviderActivitiesInput = {
   fileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   programmingLanguage?:
     Prisma.EnumProgrammingLanguageFieldUpdateOperationsInput | $Enums.ProgrammingLanguage;
+  explanationLevel?: Prisma.StringFieldUpdateOperationsInput | string;
   status?: Prisma.EnumReviewStatusFieldUpdateOperationsInput | $Enums.ReviewStatus;
   reused?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   contentHash?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1693,6 +1734,7 @@ export type ReviewCreateManyUserInput = {
   inputType: $Enums.InputType;
   fileName?: string | null;
   programmingLanguage: $Enums.ProgrammingLanguage;
+  explanationLevel?: string;
   status?: $Enums.ReviewStatus;
   reused?: boolean;
   contentHash: string;
@@ -1718,6 +1760,7 @@ export type ReviewUpdateWithoutUserInput = {
   fileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   programmingLanguage?:
     Prisma.EnumProgrammingLanguageFieldUpdateOperationsInput | $Enums.ProgrammingLanguage;
+  explanationLevel?: Prisma.StringFieldUpdateOperationsInput | string;
   status?: Prisma.EnumReviewStatusFieldUpdateOperationsInput | $Enums.ReviewStatus;
   reused?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   contentHash?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1748,6 +1791,7 @@ export type ReviewUncheckedUpdateWithoutUserInput = {
   fileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   programmingLanguage?:
     Prisma.EnumProgrammingLanguageFieldUpdateOperationsInput | $Enums.ProgrammingLanguage;
+  explanationLevel?: Prisma.StringFieldUpdateOperationsInput | string;
   status?: Prisma.EnumReviewStatusFieldUpdateOperationsInput | $Enums.ReviewStatus;
   reused?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   contentHash?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1778,6 +1822,7 @@ export type ReviewUncheckedUpdateManyWithoutUserInput = {
   fileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   programmingLanguage?:
     Prisma.EnumProgrammingLanguageFieldUpdateOperationsInput | $Enums.ProgrammingLanguage;
+  explanationLevel?: Prisma.StringFieldUpdateOperationsInput | string;
   status?: Prisma.EnumReviewStatusFieldUpdateOperationsInput | $Enums.ReviewStatus;
   reused?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   contentHash?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1864,6 +1909,7 @@ export type ReviewSelect<
     inputType?: boolean;
     fileName?: boolean;
     programmingLanguage?: boolean;
+    explanationLevel?: boolean;
     status?: boolean;
     reused?: boolean;
     contentHash?: boolean;
@@ -1900,6 +1946,7 @@ export type ReviewSelectCreateManyAndReturn<
     inputType?: boolean;
     fileName?: boolean;
     programmingLanguage?: boolean;
+    explanationLevel?: boolean;
     status?: boolean;
     reused?: boolean;
     contentHash?: boolean;
@@ -1931,6 +1978,7 @@ export type ReviewSelectUpdateManyAndReturn<
     inputType?: boolean;
     fileName?: boolean;
     programmingLanguage?: boolean;
+    explanationLevel?: boolean;
     status?: boolean;
     reused?: boolean;
     contentHash?: boolean;
@@ -1959,6 +2007,7 @@ export type ReviewSelectScalar = {
   inputType?: boolean;
   fileName?: boolean;
   programmingLanguage?: boolean;
+  explanationLevel?: boolean;
   status?: boolean;
   reused?: boolean;
   contentHash?: boolean;
@@ -1986,6 +2035,7 @@ export type ReviewOmit<
   | 'inputType'
   | 'fileName'
   | 'programmingLanguage'
+  | 'explanationLevel'
   | 'status'
   | 'reused'
   | 'contentHash'
@@ -2044,6 +2094,7 @@ export type $ReviewPayload<
       inputType: $Enums.InputType;
       fileName: string | null;
       programmingLanguage: $Enums.ProgrammingLanguage;
+      explanationLevel: string;
       status: $Enums.ReviewStatus;
       reused: boolean;
       contentHash: string;
@@ -2667,6 +2718,7 @@ export interface ReviewFieldRefs {
   readonly inputType: Prisma.FieldRef<'Review', 'InputType'>;
   readonly fileName: Prisma.FieldRef<'Review', 'String'>;
   readonly programmingLanguage: Prisma.FieldRef<'Review', 'ProgrammingLanguage'>;
+  readonly explanationLevel: Prisma.FieldRef<'Review', 'String'>;
   readonly status: Prisma.FieldRef<'Review', 'ReviewStatus'>;
   readonly reused: Prisma.FieldRef<'Review', 'Boolean'>;
   readonly contentHash: Prisma.FieldRef<'Review', 'String'>;

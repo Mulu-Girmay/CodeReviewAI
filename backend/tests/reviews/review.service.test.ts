@@ -66,6 +66,7 @@ describe('createReview', () => {
   const input = {
     inputType: InputType.PASTE,
     programmingLanguage: ProgrammingLanguage.TYPESCRIPT,
+    explanationLevel: 'standard',
     sourceCode: 'const first = 1;\r\nconst second = 2;\n',
   };
   const createdReview = {
@@ -144,7 +145,8 @@ describe('createReview', () => {
       fixedCode: 'const fixed = true;',
       provider: 'gemini',
       model: 'gemini-3.8-flash',
-      promptVersion: 'code-review-v2-rag',
+      promptVersion: 'code-review-v3-explanation-level',
+      explanationLevel: 'standard',
       findings: [
         {
           category: 'SECURITY',
@@ -172,7 +174,8 @@ describe('createReview', () => {
       userId: user.id,
       contentHash: createHash('sha256').update(input.sourceCode, 'utf8').digest('hex'),
       programmingLanguage: input.programmingLanguage,
-      promptVersion: 'code-review-v2-rag',
+      promptVersion: 'code-review-v3-explanation-level',
+      explanationLevel: 'standard',
     });
 
     // The copied result is persisted as COMPLETED without a queue job or AI call.
@@ -218,7 +221,8 @@ describe('createReview', () => {
       fixedCode: null,
       provider: 'gemini',
       model: 'gemini-3.8-flash',
-      promptVersion: 'code-review-v2-rag',
+      promptVersion: 'code-review-v3-explanation-level',
+      explanationLevel: 'standard',
       findings: [],
     });
     countRecentNonReusedReviewsMock.mockResolvedValue(20);
@@ -229,6 +233,24 @@ describe('createReview', () => {
     expect(countRecentNonReusedReviewsMock).not.toHaveBeenCalled();
     expect(createReusedReviewRecordMock).toHaveBeenCalledOnce();
     expect(enqueueReviewJobMock).not.toHaveBeenCalled();
+  });
+
+  it('does not reuse a cached result when the explanation level differs', async () => {
+    const beginnerInput = {
+      ...input,
+      explanationLevel: 'beginner' as const,
+    };
+
+    await expect(createReview(user, beginnerInput)).resolves.toBe(createdReview);
+
+    expect(findReusableReviewForUserMock).toHaveBeenCalledWith(
+      expect.objectContaining({ explanationLevel: 'beginner' }),
+    );
+    expect(createReusedReviewRecordMock).not.toHaveBeenCalled();
+    expect(createReviewRecordMock).toHaveBeenCalledWith(
+      expect.objectContaining({ explanationLevel: 'beginner' }),
+    );
+    expect(enqueueReviewJobMock).toHaveBeenCalledWith(createdReview.id);
   });
 
   it('rejects users who are not developers', async () => {

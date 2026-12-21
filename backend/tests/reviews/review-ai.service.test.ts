@@ -55,7 +55,7 @@ describe('Review AI Service', () => {
       fixedCode: validResponse.fixedCode,
       provider: 'mock',
       model: 'mock-v1',
-      promptVersion: 'code-review-v2-rag',
+      promptVersion: 'code-review-v3-explanation-level',
     });
 
     expect(result.findings).toHaveLength(1);

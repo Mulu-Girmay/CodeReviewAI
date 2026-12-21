@@ -42,6 +42,7 @@ const fileNameSchema = z
 const commonReviewFields = {
   programmingLanguage: z.enum(reviewLanguageValues),
   sourceCode: sourceCodeSchema,
+  explanationLevel: z.enum(['standard', 'beginner'] as const),
 }
 
 export const reviewSubmissionSchema = z.discriminatedUnion('inputType', [

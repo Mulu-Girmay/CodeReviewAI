@@ -203,7 +203,8 @@ describe('Review retry state machine across 3 BullMQ attempts', () => {
         findings: [],
         provider: 'gemini',
         model: 'gemini-3.8-flash',
-        promptVersion: 'code-review-v1',
+        promptVersion: 'code-review-v3-explanation-level',
+        usage: { inputTokens: 0, outputTokens: 0 },
       });
 
     // Attempt 1 fails -> released back to PENDING

@@ -109,9 +109,9 @@ async function main(): Promise<void> {
   const failures: Array<{ id: string; error: string }> = [];
   const results: Array<
     ReturnType<typeof scoreSnippet> & {
+      provider?: string;
+      model?: string;
       usage?: { inputTokens: number; outputTokens: number };
-      provider: string;
-      model: string;
     }
   > = [];
 

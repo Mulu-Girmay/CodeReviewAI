@@ -1249,6 +1249,7 @@ export const ReviewScalarFieldEnum = {
   inputType: 'inputType',
   fileName: 'fileName',
   programmingLanguage: 'programmingLanguage',
+  explanationLevel: 'explanationLevel',
   status: 'status',
   reused: 'reused',
   contentHash: 'contentHash',

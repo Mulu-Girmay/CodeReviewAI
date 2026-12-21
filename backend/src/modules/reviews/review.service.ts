@@ -39,6 +39,7 @@ export const createReview = async (user: AuthenticatedUser, input: ReviewSubmiss
     contentHash,
     programmingLanguage: input.programmingLanguage,
     promptVersion: PROMPT_VERSION,
+    explanationLevel: input.explanationLevel,
   });
 
   if (reusable) {

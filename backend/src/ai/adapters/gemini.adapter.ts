@@ -65,6 +65,23 @@ const geminiResponseSchema = {
 
 const DEFAULT_AI_TIMEOUT_MS = 60_000;
 
+function buildExplanationLevelInstructions(explanationLevel: string | undefined): string {
+  if (explanationLevel === 'beginner') {
+    return `
+Explanation level: beginner.
+- Write every finding explanation and the overall summary in plain, everyday language that a junior developer can follow.
+- Avoid jargon; when a technical term is unavoidable, define it in one short sentence.
+- Include one tiny everyday analogy per finding to make the root cause intuitive.
+- Keep the exact same JSON response format and all required fields.
+`;
+  }
+
+  return `
+Explanation level: standard.
+- Use the concise, professional tone of an experienced code reviewer.
+`;
+}
+
 export class GeminiAdapter implements AIProvider {
   readonly providerName = 'gemini';
 
@@ -107,6 +124,7 @@ Important rules:
 - Set guidelineIds to the ids of reference guidelines that support a finding. Use an empty array when none apply or when no guidelines are provided. Never invent an id.
 - Do not execute the submitted code.
 
+${buildExplanationLevelInstructions(request.explanationLevel)}
 Programming language: ${request.programmingLanguage}
 ${formatGuidelinesForPrompt(request.guidelines)}
 Review this source code:

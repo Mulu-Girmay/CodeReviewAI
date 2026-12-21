@@ -35,6 +35,7 @@ const review = {
   fixedCode: 'const first = 1;\nconst second = 2;\nconst safe = query("SELECT ?", [value]);',
   attemptCount: 1,
   reused: false,
+  explanationLevel: 'standard' as const,
   provider: 'Test provider',
   model: 'test-model',
   promptVersion: 'code-review-v2-rag',
@@ -135,14 +136,22 @@ describe('ReviewDetailsPage', () => {
     expect(historyToggle).toHaveAttribute('aria-expanded', 'true')
     expect(screen.getByText('Review submitted')).toBeInTheDocument()
 
-    // Fixed code is hidden at top until clicked, then pops up in a modal with Copy/Cut/Paste menu
+    // Fixed code is hidden at top until clicked, then pops up in a modal with diff + full tabs
     expect(screen.queryByRole('textbox', { name: 'Fixed source code' })).not.toBeInTheDocument()
     await user.click(
       screen.getByRole('button', { name: /View fixed code that solves all issues/i }),
     )
-    expect(screen.getByRole('textbox', { name: 'Fixed source code' })).toHaveValue(review.fixedCode)
+    // Modal opens on the diff tab by default
+    expect(
+      screen.getByRole('region', { name: /Diff between original and fixed code/i }),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('textbox', { name: 'Fixed source code' })).not.toBeInTheDocument()
 
-    // Open 3-vertical-dots menu on Fixed code and test Cut & Paste
+    // Switch to the full revised tab
+    await user.click(screen.getByRole('button', { name: /Full revised/i }))
+    expect(screen.getByRole('textbox', { name: 'Fixed source code' })).toBeInTheDocument()
+
+    // 3-vertical-dots menu is on the full tab
     await user.click(screen.getByRole('button', { name: 'Fixed code actions' }))
     await user.click(screen.getByRole('menuitem', { name: 'Cut' }))
     expect(writeTextMock).toHaveBeenCalledWith(review.fixedCode)
@@ -184,6 +193,25 @@ describe('ReviewDetailsPage', () => {
 
     expect(screen.getByText('Reused earlier result')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Re-run review/i })).toBeDisabled()
+  })
+
+  it('shows a beginner mode badge when the review was analysed in beginner mode', () => {
+    getReviewStateMock.mockReturnValue({
+      data: { data: { ...review, explanationLevel: 'beginner' } },
+    })
+    getReviewMock.mockReturnValue({
+      data: {
+        message: 'Review retrieved successfully',
+        data: { ...review, explanationLevel: 'beginner' },
+      },
+      isLoading: false,
+      isError: false,
+      refetch: vi.fn(),
+    })
+
+    renderPage()
+
+    expect(screen.getByText('Beginner mode')).toBeInTheDocument()
   })
 
   it('keeps refreshing and leaves status history expanded while processing', () => {

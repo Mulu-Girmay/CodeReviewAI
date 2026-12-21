@@ -42,6 +42,7 @@ export async function processReviewJob(job: ReviewJob): Promise<ProcessReviewJob
     const result = await reviewAIService.analyzeReview({
       sourceCode: source.sourceCode,
       programmingLanguage: source.review.programmingLanguage,
+      explanationLevel: source.review.explanationLevel === 'beginner' ? 'beginner' : 'standard',
     });
 
     // 4. Persist the AI result and complete the review.

@@ -66,6 +66,7 @@ describe('createReviewRecord', () => {
     sourceCode: 'print("hello")',
     contentHash: 'a'.repeat(64),
     lineCount: 1,
+    explanationLevel: 'standard',
     expiresAt: new Date('2026-12-28T00:00:00.000Z'),
   };
   const review = { id: 'review-123', status: ReviewStatus.PENDING };
@@ -99,6 +100,7 @@ describe('createReviewRecord', () => {
         status: ReviewStatus.PENDING,
         contentHash: input.contentHash,
         lineCount: input.lineCount,
+        explanationLevel: input.explanationLevel,
         expiresAt: input.expiresAt,
       },
     });
@@ -266,7 +268,8 @@ describe('createReviewRecord', () => {
       fixedCode: 'const fixed = true;',
       provider: 'gemini',
       model: 'gemini-3.8-flash',
-      promptVersion: 'code-review-v2-rag',
+      promptVersion: 'code-review-v3-explanation-level',
+      explanationLevel: 'standard',
       findings: [],
     });
 
@@ -275,14 +278,16 @@ describe('createReviewRecord', () => {
         userId: 'developer-123',
         contentHash: input.contentHash,
         programmingLanguage: ProgrammingLanguage.PYTHON,
-        promptVersion: 'code-review-v2-rag',
+        promptVersion: 'code-review-v3-explanation-level',
+        explanationLevel: 'standard',
       }),
     ).resolves.toEqual({
       summary: 'Earlier summary',
       fixedCode: 'const fixed = true;',
       provider: 'gemini',
       model: 'gemini-3.8-flash',
-      promptVersion: 'code-review-v2-rag',
+      promptVersion: 'code-review-v3-explanation-level',
+      explanationLevel: 'standard',
       findings: [],
     });
 
@@ -292,7 +297,8 @@ describe('createReviewRecord', () => {
         contentHash: input.contentHash,
         programmingLanguage: ProgrammingLanguage.PYTHON,
         status: ReviewStatus.COMPLETED,
-        promptVersion: 'code-review-v2-rag',
+        promptVersion: 'code-review-v3-explanation-level',
+        explanationLevel: 'standard',
         expiresAt: { gt: expect.any(Date) },
       },
       orderBy: { createdAt: 'desc' },
@@ -302,6 +308,7 @@ describe('createReviewRecord', () => {
         provider: true,
         model: true,
         promptVersion: true,
+        explanationLevel: true,
         findings: {
           orderBy: { createdAt: 'asc' },
           select: {
@@ -329,7 +336,8 @@ describe('createReviewRecord', () => {
       fixedCode: null,
       provider: null,
       model: null,
-      promptVersion: 'code-review-v2-rag',
+      promptVersion: 'code-review-v3-explanation-level',
+      explanationLevel: 'standard',
       findings: [],
     });
 
@@ -337,7 +345,8 @@ describe('createReviewRecord', () => {
       userId: 'developer-123',
       contentHash: input.contentHash,
       programmingLanguage: ProgrammingLanguage.PYTHON,
-      promptVersion: 'code-review-v2-rag',
+      promptVersion: 'code-review-v3-explanation-level',
+      explanationLevel: 'standard',
     };
 
     await expect(findReusableReviewForUser(lookup)).resolves.toBeNull();
@@ -370,7 +379,8 @@ describe('createReviewRecord', () => {
           fixedCode: 'const fixed = true;',
           provider: 'gemini',
           model: 'gemini-3.8-flash',
-          promptVersion: 'code-review-v2-rag',
+          promptVersion: 'code-review-v3-explanation-level',
+          explanationLevel: 'standard',
           findings: [copiedFinding],
         },
       }),
@@ -386,11 +396,12 @@ describe('createReviewRecord', () => {
         reused: true,
         contentHash: input.contentHash,
         lineCount: input.lineCount,
+        explanationLevel: 'standard',
         summary: 'Earlier summary',
         fixedCode: 'const fixed = true;',
         provider: 'gemini',
         model: 'gemini-3.8-flash',
-        promptVersion: 'code-review-v2-rag',
+        promptVersion: 'code-review-v3-explanation-level',
         finishedAt: expect.any(Date),
         expiresAt: input.expiresAt,
       },

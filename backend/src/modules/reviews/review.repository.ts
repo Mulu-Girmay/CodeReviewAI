@@ -36,6 +36,7 @@ export type ReusableReviewResult = {
   model: string | null;
   // Nullable on the model, but a reuse lookup can only match a non-null value.
   promptVersion: string | null;
+  explanationLevel: string;
   findings: ReviewFindingInput[];
 };
 
@@ -44,6 +45,7 @@ export type FindReusableReviewInput = {
   contentHash: string;
   programmingLanguage: ProgrammingLanguage;
   promptVersion: string;
+  explanationLevel: 'standard' | 'beginner';
 };
 
 export type CreateReviewRecordInput = ReviewSubmissionInput & {
@@ -75,6 +77,7 @@ export const findReviewSource = async (reviewId: string) => {
       review: {
         select: {
           programmingLanguage: true,
+          explanationLevel: true,
         },
       },
     },
@@ -117,6 +120,7 @@ export const createReviewRecord = async (input: CreateReviewRecordInput) => {
         status: ReviewStatus.PENDING,
         contentHash: input.contentHash,
         lineCount: input.lineCount,
+        explanationLevel: input.explanationLevel,
         expiresAt: input.expiresAt,
       },
     });
@@ -156,6 +160,7 @@ export const findReusableReviewForUser = async (
       programmingLanguage: input.programmingLanguage,
       status: ReviewStatus.COMPLETED,
       promptVersion: input.promptVersion,
+      explanationLevel: input.explanationLevel,
       expiresAt: { gt: new Date() },
     },
     orderBy: { createdAt: 'desc' },
@@ -165,6 +170,7 @@ export const findReusableReviewForUser = async (
       provider: true,
       model: true,
       promptVersion: true,
+      explanationLevel: true,
       findings: {
         orderBy: { createdAt: 'asc' },
         select: findingCopySelect,
@@ -182,6 +188,7 @@ export const findReusableReviewForUser = async (
     provider: review.provider,
     model: review.model,
     promptVersion: review.promptVersion,
+    explanationLevel: review.explanationLevel,
     findings: review.findings,
   };
 };
@@ -208,6 +215,7 @@ export const createReusedReviewRecord = async (input: CreateReusedReviewRecordIn
         reused: true,
         contentHash: input.contentHash,
         lineCount: input.lineCount,
+        explanationLevel: input.explanationLevel,
         summary: input.reuse.summary,
         fixedCode: input.reuse.fixedCode,
         provider: input.reuse.provider,
@@ -419,6 +427,7 @@ export const findReviewForUser = async (reviewId: string, userId: string) => {
       lineCount: true,
       attemptCount: true,
       reused: true,
+      explanationLevel: true,
       summary: true,
       fixedCode: true,
       provider: true,

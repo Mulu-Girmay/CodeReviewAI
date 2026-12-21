@@ -6,7 +6,7 @@ import { resolveGuidelineRefs } from '../../ai/rag/guidelines.js';
 import { retrieveGuidelines } from '../../ai/rag/retriever.js';
 import { validateFindingLocations } from './review-location.validator.js';
 
-const PROMPT_VERSION = 'code-review-v2-rag';
+const PROMPT_VERSION = 'code-review-v3-explanation-level';
 
 export { PROMPT_VERSION };
 

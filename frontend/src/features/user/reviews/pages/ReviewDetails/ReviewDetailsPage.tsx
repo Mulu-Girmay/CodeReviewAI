@@ -10,6 +10,7 @@ import {
   Code2,
   Download,
   FileCode2,
+  GitCompare,
   RotateCcw,
   Sparkles,
   Trash2,
@@ -29,6 +30,7 @@ import type { TabItem } from '../../../../../components/ui/Tabs/types'
 import { AppSpinner } from '../../../../../components/feedback/Spinner/AppSpinner'
 import { CodeEditor } from '../../components/CodeEditor'
 import { CodeClipboardMenu } from '../../components/CodeClipboardMenu'
+import { DiffViewer } from '../../components/DiffViewer'
 import {
   useDeleteReviewMutation,
   useGetReviewQuery,
@@ -245,16 +247,19 @@ function FindingCard({
 function FixedCodeModal({
   isOpen,
   onClose,
+  originalCode,
   fixedCode,
   language,
 }: {
   isOpen: boolean
   onClose: () => void
+  originalCode: string | null
   fixedCode: string
   language: ReviewDetail['programmingLanguage']
 }) {
   const [draft, setDraft] = useState(fixedCode)
   const [prevFixedCode, setPrevFixedCode] = useState(fixedCode)
+  const [view, setView] = useState<'diff' | 'full'>('diff')
 
   if (fixedCode !== prevFixedCode) {
     setPrevFixedCode(fixedCode)
@@ -270,7 +275,7 @@ function FixedCodeModal({
       size="xl"
       footer={
         <>
-          {draft !== fixedCode && (
+          {view === 'full' && draft !== fixedCode && (
             <AppButton type="button" variant="ghost" onClick={() => setDraft(fixedCode)}>
               Reset
             </AppButton>
@@ -281,29 +286,63 @@ function FixedCodeModal({
         </>
       }
     >
-      <div className="overflow-hidden rounded-lg border border-border">
-        <div className="flex items-center justify-between border-b border-border bg-background px-3 py-2">
-          <div className="flex items-center gap-2">
-            <Badge variant="success" size="sm">
-              All issues resolved
-            </Badge>
-            <span className="text-xs text-text-secondary">{draft.split('\n').length} lines</span>
+      {/* Tab switcher: diff vs. full revised code */}
+      <div className="mb-3 flex gap-2">
+        <AppButton
+          type="button"
+          variant={view === 'diff' ? 'primary' : 'secondary'}
+          size="sm"
+          leftIcon={<GitCompare size={14} aria-hidden="true" />}
+          onClick={() => setView('diff')}
+          aria-pressed={view === 'diff'}
+        >
+          Diff
+        </AppButton>
+        <AppButton
+          type="button"
+          variant={view === 'full' ? 'primary' : 'secondary'}
+          size="sm"
+          leftIcon={<Code2 size={14} aria-hidden="true" />}
+          onClick={() => setView('full')}
+          aria-pressed={view === 'full'}
+        >
+          Full revised
+        </AppButton>
+      </div>
+
+      {view === 'diff' ? (
+        originalCode ? (
+          <DiffViewer original={originalCode} revised={fixedCode} />
+        ) : (
+          <p className="text-sm text-text-secondary">
+            Original source code is not available to compare against.
+          </p>
+        )
+      ) : (
+        <div className="overflow-hidden rounded-lg border border-border">
+          <div className="flex items-center justify-between border-b border-border bg-background px-3 py-2">
+            <div className="flex items-center gap-2">
+              <Badge variant="success" size="sm">
+                All issues resolved
+              </Badge>
+              <span className="text-xs text-text-secondary">{draft.split('\n').length} lines</span>
+            </div>
+            <CodeClipboardMenu
+              value={draft}
+              copyLabel="Copy fixed code"
+              menuLabel="Fixed code actions"
+              onCut={() => setDraft('')}
+              onPaste={(text) => setDraft(text)}
+            />
           </div>
-          <CodeClipboardMenu
+          <CodeEditor
+            aria-label="Fixed source code"
             value={draft}
-            copyLabel="Copy fixed code"
-            menuLabel="Fixed code actions"
-            onCut={() => setDraft('')}
-            onPaste={(text) => setDraft(text)}
+            onChange={(event) => setDraft(event.target.value)}
+            className="min-h-[24rem]"
           />
         </div>
-        <CodeEditor
-          aria-label="Fixed source code"
-          value={draft}
-          onChange={(event) => setDraft(event.target.value)}
-          className="min-h-[24rem]"
-        />
-      </div>
+      )}
     </AppModal>
   )
 }
@@ -543,6 +582,7 @@ function ReviewResults({ review }: { review: ReviewDetail }) {
         <FixedCodeModal
           isOpen={isFixedCodeOpen}
           onClose={() => setIsFixedCodeOpen(false)}
+          originalCode={review.source?.sourceCode ?? null}
           fixedCode={review.fixedCode}
           language={review.programmingLanguage}
         />
@@ -682,6 +722,11 @@ export function ReviewDetailsPage() {
           {review.reused && (
             <Badge variant="info" className="gap-1">
               Reused earlier result
+            </Badge>
+          )}
+          {review.explanationLevel === 'beginner' && (
+            <Badge variant="info" className="gap-1">
+              Beginner mode
             </Badge>
           )}
           {review.attemptCount > 0 && (

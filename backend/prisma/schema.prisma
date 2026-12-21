@@ -126,6 +126,8 @@ model Review {
   inputType           InputType
   fileName            String?             @db.VarChar(255)
   programmingLanguage ProgrammingLanguage
+  // "beginner" asks the model for plain-language explanations with analogies.
+  explanationLevel    String              @default("standard") @db.VarChar(20)
 
   status ReviewStatus @default(PENDING)
 

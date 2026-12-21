@@ -65,6 +65,23 @@ const openAIResponseSchema = {
 
 const DEFAULT_AI_TIMEOUT_MS = 60_000;
 
+function buildExplanationLevelInstructions(explanationLevel: string | undefined): string {
+  if (explanationLevel === 'beginner') {
+    return `
+Explanation level: beginner.
+- Write every finding explanation and the overall summary in plain, everyday language that a junior developer can follow.
+- Avoid jargon; when a technical term is unavoidable, define it in one short sentence.
+- Include one tiny everyday analogy per finding to make the root cause intuitive.
+- Keep the exact same JSON response format and all required fields.
+`;
+  }
+
+  return `
+Explanation level: standard.
+- Use the concise, professional tone of an experienced code reviewer.
+`;
+}
+
 export class OpenAIAdapter implements AIProvider {
   readonly providerName = 'openai';
 
@@ -107,6 +124,8 @@ Important rules:
 - Provide fixedCode as the complete, ready-to-use corrected version of the submitted source code that resolves all reported issues while preserving intended behavior (or null if no changes are needed).
 - Set guidelineIds to the ids of reference guidelines that support a finding. Use an empty array when none apply or when no guidelines are provided. Never invent an id.
 - Do not execute the submitted code.
+
+${buildExplanationLevelInstructions(request.explanationLevel)}
 `,
 
         input: `

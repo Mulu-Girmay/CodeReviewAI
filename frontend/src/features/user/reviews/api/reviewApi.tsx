@@ -69,6 +69,7 @@ export interface ReviewDetail extends ReviewListItem {
   provider: string | null
   model: string | null
   promptVersion: string | null
+  explanationLevel: 'standard' | 'beginner'
   fixedCode: string | null
   failureReason: string | null
   failureMessage: string | null

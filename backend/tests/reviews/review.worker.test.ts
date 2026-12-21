@@ -97,6 +97,7 @@ describe('reviewWorker', () => {
     sourceCode,
     review: {
       programmingLanguage: 'JAVASCRIPT',
+      explanationLevel: 'standard',
     },
   };
 
@@ -106,7 +107,8 @@ describe('reviewWorker', () => {
     findings: [],
     provider: 'mock',
     model: 'mock-v1',
-    promptVersion: 'code-review-v1',
+    promptVersion: 'code-review-v3-explanation-level',
+    usage: { inputTokens: 0, outputTokens: 0 },
   };
 
   beforeAll(async () => {
@@ -144,6 +146,7 @@ describe('reviewWorker', () => {
     expect(analyzeReviewMock).toHaveBeenCalledWith({
       sourceCode,
       programmingLanguage: 'JAVASCRIPT',
+      explanationLevel: 'standard',
     });
 
     expect(completeReviewMock).toHaveBeenCalledWith(reviewId, aiResult);
