@@ -1,11 +1,15 @@
 import argon2 from 'argon2';
+import { env } from '../../config/environment.js';
 import { AppError } from '../../common/errors/app-error.js';
 import type { AuthenticatedUser } from '../auth/auth.types.js';
 import { registerUserByAdministrator } from '../auth/auth.service.js';
+import { countRecentNonReusedReviews } from '../reviews/review.repository.js';
 import {
   findUserById,
   findUserByIdWithPassword,
+  findTodayUsageRecord,
   findAllUsers,
+  toUsageDate,
   updateUserName,
   updateUserPassword,
   updateUserStatus,
@@ -48,6 +52,31 @@ export const getProfile = async (userId: string) => {
   const user = await findUserById(userId);
   if (!user) throw new AppError('User not found', 404);
   return user;
+};
+
+/**
+ * Returns the user's consumed reviews for the rolling 24-hour limit window plus
+ * today's token totals. Reused (cached) reviews do not consume quota.
+ */
+export const getTodayUsage = async (userId: string) => {
+  const usageDate = toUsageDate();
+  const windowStart = new Date(Date.now() - 24 * 60 * 60 * 1000);
+
+  const [record, used] = await Promise.all([
+    findTodayUsageRecord(userId, usageDate),
+    countRecentNonReusedReviews(userId, windowStart),
+  ]);
+
+  const limit = env.DAILY_REVIEW_LIMIT;
+
+  return {
+    date: usageDate.toISOString().slice(0, 10),
+    used,
+    limit,
+    unlimited: limit === 0,
+    inputTokens: Number(record?.inputTokens ?? 0),
+    outputTokens: Number(record?.outputTokens ?? 0),
+  };
 };
 
 export const updateProfile = async (

@@ -72,6 +72,24 @@ describe('AIGateway', () => {
       response: mockResponse,
       provider: 'openai',
       model: 'openai-test',
+      usage: { inputTokens: 0, outputTokens: 0 },
+    });
+  });
+
+  it('should forward provider-reported token usage', async () => {
+    const usageProvider: AIProvider = {
+      providerName: 'gemini',
+      modelName: 'gemini-test',
+      reviewCode: vi.fn().mockResolvedValue({
+        ...mockResponse,
+        usage: { inputTokens: 31, outputTokens: 9 },
+      }),
+    };
+
+    const gateway = new AIGateway(usageProvider);
+
+    await expect(gateway.reviewCodeWithProvider(request)).resolves.toMatchObject({
+      usage: { inputTokens: 31, outputTokens: 9 },
     });
   });
 });

@@ -679,6 +679,11 @@ export function ReviewDetailsPage() {
             <ReviewStatusIcon status={review.status} size={13} />
             {currentStatus.label}
           </Badge>
+          {review.reused && (
+            <Badge variant="info" className="gap-1">
+              Reused earlier result
+            </Badge>
+          )}
           {review.attemptCount > 0 && (
             <span className="text-xs text-text-secondary">Attempt {review.attemptCount}</span>
           )}

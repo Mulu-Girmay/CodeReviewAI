@@ -9,6 +9,7 @@ export class MockAIAdapter implements AIProvider {
     return {
       summary: `Mock review completed for ${request.programmingLanguage}. No actual AI analysis was performed.`,
       fixedCode: null,
+      usage: { inputTokens: 0, outputTokens: 0 },
 
       findings: [
         {

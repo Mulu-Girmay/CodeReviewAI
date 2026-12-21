@@ -14,6 +14,7 @@ const {
   deleteUserMock,
   findUserByIdMock,
   getProfileMock,
+  getTodayUsageMock,
   getUserByIdMock,
   listUsersMock,
   setUserStatusMock,
@@ -24,6 +25,7 @@ const {
   deleteUserMock: vi.fn(),
   findUserByIdMock: vi.fn(),
   getProfileMock: vi.fn(),
+  getTodayUsageMock: vi.fn(),
   getUserByIdMock: vi.fn(),
   listUsersMock: vi.fn(),
   setUserStatusMock: vi.fn(),
@@ -39,6 +41,7 @@ vi.mock('../../src/modules/users/user.service.js', () => ({
   createUserByAdministrator: createUserByAdministratorMock,
   deleteUser: deleteUserMock,
   getProfile: getProfileMock,
+  getTodayUsage: getTodayUsageMock,
   getUserById: getUserByIdMock,
   listUsers: listUsersMock,
   setUserStatus: setUserStatusMock,
@@ -203,5 +206,53 @@ describe('POST /users', () => {
 
     expect(response.status).toBe(200);
     expect(changePasswordMock).toHaveBeenCalledOnce();
+  });
+});
+
+describe('GET /users/me/usage', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    findUserByIdMock.mockImplementation(async (id: string) => ({
+      id,
+      role: 'DEVELOPER',
+      status: 'ACTIVE',
+      mustChangePassword: false,
+      authTokenVersion: 0,
+    }));
+    getTodayUsageMock.mockResolvedValue({
+      date: '2026-12-21',
+      used: 3,
+      limit: 20,
+      unlimited: false,
+      inputTokens: 1500,
+      outputTokens: 420,
+    });
+  });
+
+  it('returns the authenticated user daily usage', async () => {
+    const response = await request(app)
+      .get('/users/me/usage')
+      .set('Authorization', `Bearer ${developerToken}`);
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({
+      message: 'Usage retrieved successfully',
+      data: {
+        date: '2026-12-21',
+        used: 3,
+        limit: 20,
+        unlimited: false,
+        inputTokens: 1500,
+        outputTokens: 420,
+      },
+    });
+    expect(getTodayUsageMock).toHaveBeenCalledWith(ids.developer);
+  });
+
+  it('requires authentication', async () => {
+    const response = await request(app).get('/users/me/usage');
+
+    expect(response.status).toBe(401);
+    expect(getTodayUsageMock).not.toHaveBeenCalled();
   });
 });

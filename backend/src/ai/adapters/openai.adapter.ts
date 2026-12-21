@@ -144,6 +144,18 @@ ${request.sourceCode}
       throw new Error('OpenAI returned invalid JSON');
     }
 
-    return AIReviewResponseSchema.parse(parsedOutput);
+    const validated = AIReviewResponseSchema.parse(parsedOutput);
+    const usage = response.usage;
+
+    // Token usage comes from provider metadata, not from the model's JSON output.
+    return usage
+      ? {
+          ...validated,
+          usage: {
+            inputTokens: usage.input_tokens ?? 0,
+            outputTokens: usage.output_tokens ?? 0,
+          },
+        }
+      : validated;
   }
 }

@@ -122,4 +122,31 @@ describe('OpenAIAdapter', () => {
       }),
     ).rejects.toThrow('API unavailable');
   });
+
+  it('should map provider usage to token counts', async () => {
+    responsesCreateMock.mockResolvedValue({
+      output_text: JSON.stringify(validResponse),
+      usage: { input_tokens: 98, output_tokens: 33 },
+    });
+
+    const result = await adapter.reviewCode({
+      sourceCode: 'const user = null;',
+      programmingLanguage: 'JAVASCRIPT',
+    });
+
+    expect(result.usage).toEqual({ inputTokens: 98, outputTokens: 33 });
+  });
+
+  it('should not report usage when the provider omits it', async () => {
+    responsesCreateMock.mockResolvedValue({
+      output_text: JSON.stringify(validResponse),
+    });
+
+    const result = await adapter.reviewCode({
+      sourceCode: 'const user = null;',
+      programmingLanguage: 'JAVASCRIPT',
+    });
+
+    expect(result.usage).toBeUndefined();
+  });
 });

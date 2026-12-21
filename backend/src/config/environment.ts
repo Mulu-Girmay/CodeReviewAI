@@ -38,6 +38,9 @@ const environmentSchema = z.object({
   GEMINI_API_KEY: optionalNonEmptyString,
   GEMINI_MODEL: z.preprocess(emptyStringToUndefined, z.string().default('gemini-3.8-flash')),
   AI_TIMEOUT_MS: z.coerce.number().int().positive().default(60_000),
+  // Maximum non-cached reviews one user may create per rolling 24 hours.
+  // 0 disables the limit.
+  DAILY_REVIEW_LIMIT: z.coerce.number().int().min(0).default(20),
   RAG_ENABLED: z.preprocess(
     (value) => (typeof value === 'string' ? value.trim().toLowerCase() === 'true' : value),
     z.boolean().default(false),

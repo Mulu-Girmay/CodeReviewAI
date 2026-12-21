@@ -39,6 +39,7 @@ describe('review status lifecycle concurrency', () => {
       expect(observedState).toEqual({
         status: ReviewStatus.PENDING,
         attemptCount: 0,
+        userId: user.id,
       });
 
       const attempts = await Promise.all([

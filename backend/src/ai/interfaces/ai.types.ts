@@ -14,6 +14,12 @@ export type AIReviewRequest = {
   guidelines?: RetrievedGuideline[];
 };
 
+/** Token usage reported by the provider for one review call. */
+export type AITokenUsage = {
+  inputTokens: number;
+  outputTokens: number;
+};
+
 /** A finding as stored: the model's guideline ids are replaced by verified labels. */
 export type ReviewFindingInput = Omit<AIFinding, 'guidelineIds'> & {
   guidelineRefs?: string[];

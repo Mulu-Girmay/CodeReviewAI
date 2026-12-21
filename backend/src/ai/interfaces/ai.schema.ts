@@ -58,5 +58,12 @@ export const AIReviewResponseSchema = z
         return value.trim().length === 0 ? null : value;
       }),
     findings: z.array(AIFindingSchema),
+    // Filled in by the adapter from provider usage metadata, never by the model itself.
+    usage: z
+      .object({
+        inputTokens: z.number().int().nonnegative(),
+        outputTokens: z.number().int().nonnegative(),
+      })
+      .optional(),
   })
   .strict(); //rejects unexpected properties instead of silently accepting them.

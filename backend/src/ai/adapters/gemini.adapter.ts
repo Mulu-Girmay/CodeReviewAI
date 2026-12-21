@@ -137,6 +137,18 @@ ${request.sourceCode}
       throw new Error('Gemini returned invalid JSON');
     }
 
-    return AIReviewResponseSchema.parse(parsedOutput);
+    const validated = AIReviewResponseSchema.parse(parsedOutput);
+    const usageMetadata = response.usageMetadata;
+
+    // Token usage comes from provider metadata, not from the model's JSON output.
+    return usageMetadata
+      ? {
+          ...validated,
+          usage: {
+            inputTokens: usageMetadata.promptTokenCount ?? 0,
+            outputTokens: usageMetadata.candidatesTokenCount ?? 0,
+          },
+        }
+      : validated;
   }
 }

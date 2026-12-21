@@ -39,6 +39,15 @@ describe('MockAIAdapter', () => {
     expect(response.findings[0].title).toBe('Mock finding');
   });
 
+  it('should report zero token usage because it never calls a provider', async () => {
+    const response = await adapter.reviewCode({
+      sourceCode: 'const total = 100;',
+      programmingLanguage: 'TYPESCRIPT',
+    });
+
+    expect(response.usage).toEqual({ inputTokens: 0, outputTokens: 0 });
+  });
+
   it('should not claim that actual AI analysis was performed', async () => {
     const response = await adapter.reviewCode({
       sourceCode: 'const total = 100;',

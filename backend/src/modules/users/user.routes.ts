@@ -27,6 +27,8 @@ const userRouter = Router();
 // Current user routes
 userRouter.get('/me', authenticate, getProfileController);
 
+userRouter.get('/me/usage', authenticate, getUsageController);
+
 userRouter.patch(
   '/me',
   authenticate,

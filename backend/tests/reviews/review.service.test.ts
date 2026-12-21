@@ -10,31 +10,41 @@ import {
 import { claimReview } from '../../src/modules/reviews/review.service.js';
 const {
   createReviewRecordMock,
+  createReusedReviewRecordMock,
+  countRecentNonReusedReviewsMock,
   deleteReviewForUserMock,
   findReviewForUserMock,
   findReviewLifecycleStateMock,
   findReviewLifecycleStateForUserMock,
+  findReusableReviewForUserMock,
   listReviewsForUserMock,
   transitionReviewRecordMock,
   enqueueReviewJobMock,
 } = vi.hoisted(() => ({
   createReviewRecordMock: vi.fn(),
+  createReusedReviewRecordMock: vi.fn(),
+  countRecentNonReusedReviewsMock: vi.fn(),
   deleteReviewForUserMock: vi.fn(),
   findReviewForUserMock: vi.fn(),
   findReviewLifecycleStateMock: vi.fn(),
   findReviewLifecycleStateForUserMock: vi.fn(),
+  findReusableReviewForUserMock: vi.fn(),
   listReviewsForUserMock: vi.fn(),
   transitionReviewRecordMock: vi.fn(),
   enqueueReviewJobMock: vi.fn(),
 }));
 vi.mock('../../src/modules/reviews/review.repository.js', () => ({
   createReviewRecord: createReviewRecordMock,
+  createReusedReviewRecord: createReusedReviewRecordMock,
+  countRecentNonReusedReviews: countRecentNonReusedReviewsMock,
   deleteReviewForUser: deleteReviewForUserMock,
   findReviewForUser: findReviewForUserMock,
   findReviewLifecycleState: findReviewLifecycleStateMock,
   findReviewLifecycleStateForUser: findReviewLifecycleStateForUserMock,
+  findReusableReviewForUser: findReusableReviewForUserMock,
   listReviewsForUser: listReviewsForUserMock,
   transitionReviewRecord: transitionReviewRecordMock,
+  REUSED_REVIEW_REASON: 'Reused earlier result',
 }));
 vi.mock('../../src/modules/reviews/review.queue.js', () => ({
   enqueueReviewJob: enqueueReviewJobMock,
@@ -76,6 +86,9 @@ describe('createReview', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     createReviewRecordMock.mockResolvedValue(createdReview);
+    createReusedReviewRecordMock.mockResolvedValue({ ...createdReview, status: 'COMPLETED' });
+    findReusableReviewForUserMock.mockResolvedValue(null);
+    countRecentNonReusedReviewsMock.mockResolvedValue(0);
     findReviewLifecycleStateMock.mockResolvedValue({
       status: ReviewStatus.PENDING,
       attemptCount: 0,
@@ -125,6 +138,99 @@ describe('createReview', () => {
     expect(createReviewRecordMock).toHaveBeenCalledOnce();
     expect(enqueueReviewJobMock).toHaveBeenCalledWith(createdReview.id);
   });
+  it('reuses an earlier completed result for the same user, content, language, and prompt version', async () => {
+    const reusable = {
+      summary: 'Earlier summary',
+      fixedCode: 'const fixed = true;',
+      provider: 'gemini',
+      model: 'gemini-3.8-flash',
+      promptVersion: 'code-review-v2-rag',
+      findings: [
+        {
+          category: 'SECURITY',
+          severity: 'HIGH',
+          title: 'Earlier finding',
+          description: 'Earlier description',
+          explanation: 'Earlier explanation',
+          lineStart: 1,
+          lineEnd: 1,
+          locationUnverified: false,
+          recommendation: 'Earlier recommendation',
+          suggestedCode: null,
+          guidelineRefs: ['sec-sqli: SQL injection'],
+        },
+      ],
+    };
+    const reusedReview = { id: 'review-reused', userId: user.id, status: 'COMPLETED' };
+    findReusableReviewForUserMock.mockResolvedValue(reusable);
+    createReusedReviewRecordMock.mockResolvedValue(reusedReview);
+
+    await expect(createReview(user, input)).resolves.toBe(reusedReview);
+
+    // The reuse lookup is scoped to the submitting user and the current prompt version.
+    expect(findReusableReviewForUserMock).toHaveBeenCalledWith({
+      userId: user.id,
+      contentHash: createHash('sha256').update(input.sourceCode, 'utf8').digest('hex'),
+      programmingLanguage: input.programmingLanguage,
+      promptVersion: 'code-review-v2-rag',
+    });
+
+    // The copied result is persisted as COMPLETED without a queue job or AI call.
+    expect(createReusedReviewRecordMock).toHaveBeenCalledWith({
+      ...input,
+      userId: user.id,
+      contentHash: createHash('sha256').update(input.sourceCode, 'utf8').digest('hex'),
+      lineCount: 3,
+      expiresAt: expect.any(Date),
+      reuse: reusable,
+    });
+    expect(createReviewRecordMock).not.toHaveBeenCalled();
+    expect(enqueueReviewJobMock).not.toHaveBeenCalled();
+  });
+
+  it('falls back to a fresh review when no reusable result exists', async () => {
+    findReusableReviewForUserMock.mockResolvedValue(null);
+
+    await expect(createReview(user, input)).resolves.toBe(createdReview);
+
+    expect(createReusedReviewRecordMock).not.toHaveBeenCalled();
+    expect(createReviewRecordMock).toHaveBeenCalledOnce();
+    expect(enqueueReviewJobMock).toHaveBeenCalledWith(createdReview.id);
+  });
+
+  it('rejects a new review once the rolling 24-hour quota is exhausted', async () => {
+    countRecentNonReusedReviewsMock.mockResolvedValue(20);
+
+    await expect(createReview(user, input)).rejects.toMatchObject({
+      statusCode: 429,
+    });
+
+    expect(countRecentNonReusedReviewsMock).toHaveBeenCalledWith(user.id, expect.any(Date));
+    expect(createReviewRecordMock).not.toHaveBeenCalled();
+    expect(createReusedReviewRecordMock).not.toHaveBeenCalled();
+    expect(enqueueReviewJobMock).not.toHaveBeenCalled();
+  });
+
+  it('still serves cached submissions after the daily quota is exhausted', async () => {
+    const reusedReview = { id: 'review-reused', status: 'COMPLETED' };
+    findReusableReviewForUserMock.mockResolvedValue({
+      summary: 'Earlier summary',
+      fixedCode: null,
+      provider: 'gemini',
+      model: 'gemini-3.8-flash',
+      promptVersion: 'code-review-v2-rag',
+      findings: [],
+    });
+    countRecentNonReusedReviewsMock.mockResolvedValue(20);
+    createReusedReviewRecordMock.mockResolvedValue(reusedReview);
+
+    await expect(createReview(user, input)).resolves.toBe(reusedReview);
+
+    expect(countRecentNonReusedReviewsMock).not.toHaveBeenCalled();
+    expect(createReusedReviewRecordMock).toHaveBeenCalledOnce();
+    expect(enqueueReviewJobMock).not.toHaveBeenCalled();
+  });
+
   it('rejects users who are not developers', async () => {
     await expect(
       createReview({ id: 'admin-123', role: 'ADMINISTRATOR' }, input),

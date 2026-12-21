@@ -3,11 +3,15 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const {
   registerUserByAdministratorMock,
   createAuditLogMock,
+  countRecentNonReusedReviewsMock,
+  findTodayUsageRecordMock,
   findUserByIdMock,
   deleteUserByIdMock,
 } = vi.hoisted(() => ({
   registerUserByAdministratorMock: vi.fn(),
   createAuditLogMock: vi.fn(),
+  countRecentNonReusedReviewsMock: vi.fn(),
+  findTodayUsageRecordMock: vi.fn(),
   findUserByIdMock: vi.fn(),
   deleteUserByIdMock: vi.fn(),
 }));
@@ -16,18 +20,31 @@ vi.mock('../../src/modules/auth/auth.service.js', () => ({
   registerUserByAdministrator: registerUserByAdministratorMock,
 }));
 
+vi.mock('../../src/modules/reviews/review.repository.js', () => ({
+  countRecentNonReusedReviews: countRecentNonReusedReviewsMock,
+}));
+
 vi.mock('../../src/modules/users/user.repository.js', () => ({
   createAuditLog: createAuditLogMock,
   deleteUserById: deleteUserByIdMock,
   findAllUsers: vi.fn(),
   findUserById: findUserByIdMock,
   findUserByIdWithPassword: vi.fn(),
+  findTodayUsageRecord: findTodayUsageRecordMock,
+  toUsageDate: () => {
+    const date = new Date('2026-12-21T00:00:00.000Z');
+    return date;
+  },
   updateUserName: vi.fn(),
   updateUserPassword: vi.fn(),
   updateUserStatus: vi.fn(),
 }));
 
-import { createUserByAdministrator, deleteUser } from '../../src/modules/users/user.service.js';
+import {
+  createUserByAdministrator,
+  deleteUser,
+  getTodayUsage,
+} from '../../src/modules/users/user.service.js';
 
 describe('createUserByAdministrator', () => {
   beforeEach(() => {
@@ -75,6 +92,45 @@ describe('createUserByAdministrator', () => {
       id: 'new-user-id',
       role: 'ADMINISTRATOR',
       status: 'ACTIVE',
+    });
+  });
+});
+
+describe('getTodayUsage', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    countRecentNonReusedReviewsMock.mockResolvedValue(6);
+    findTodayUsageRecordMock.mockResolvedValue({
+      reviewCount: 4,
+      inputTokens: 1500n,
+      outputTokens: 420n,
+    });
+  });
+
+  it('returns rolling quota usage and today token totals as plain numbers', async () => {
+    await expect(getTodayUsage('developer-123')).resolves.toEqual({
+      date: '2026-12-21',
+      used: 6,
+      limit: 20,
+      unlimited: false,
+      inputTokens: 1500,
+      outputTokens: 420,
+    });
+
+    expect(countRecentNonReusedReviewsMock).toHaveBeenCalledWith('developer-123', expect.any(Date));
+    expect(findTodayUsageRecordMock).toHaveBeenCalledWith(
+      'developer-123',
+      new Date('2026-12-21T00:00:00.000Z'),
+    );
+  });
+
+  it('defaults to zero tokens when no usage row exists yet', async () => {
+    findTodayUsageRecordMock.mockResolvedValue(null);
+
+    await expect(getTodayUsage('developer-123')).resolves.toMatchObject({
+      used: 6,
+      inputTokens: 0,
+      outputTokens: 0,
     });
   });
 });

@@ -1,20 +1,25 @@
 import { createHash } from 'node:crypto';
+import { env } from '../../config/environment.js';
 import { AppError } from '../../common/errors/app-error.js';
 import { FailureReason, ReviewStatus } from '../../generated/prisma/enums.js';
 import type { AuthenticatedUser } from '../auth/auth.types.js';
 import { enqueueReviewJob } from './review.queue.js';
 import {
+  createReusedReviewRecord,
   createReviewRecord,
   deleteReviewForUser,
   findReviewForUser,
   findReviewLifecycleState,
   findReviewLifecycleStateForUser,
+  findReusableReviewForUser,
   listReviewsForUser,
+  countRecentNonReusedReviews,
   transitionReviewRecord,
   findReviewSource,
 } from './review.repository.js';
 import type { ReviewListQuery, ReviewSubmissionInput } from './review.validation.js';
 import { completeReviewRecord } from './review.repository.js';
+import { PROMPT_VERSION } from './review-ai.service.js';
 import type { ReviewFindingInput } from '../../ai/interfaces/ai.types.js';
 const REVIEW_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 
@@ -27,7 +32,44 @@ export const createReview = async (user: AuthenticatedUser, input: ReviewSubmiss
 
   const lineCount = input.sourceCode.split(/\r\n|\n|\r/).length;
 
-  // 1. Save the review and source code in PostgreSQL.
+  // 1. Reuse: the same user already reviewed this exact content with the current prompt
+  //    version, so copy that result instead of spending another AI call.
+  const reusable = await findReusableReviewForUser({
+    userId: user.id,
+    contentHash,
+    programmingLanguage: input.programmingLanguage,
+    promptVersion: PROMPT_VERSION,
+  });
+
+  if (reusable) {
+    const reusedReview = await createReusedReviewRecord({
+      ...input,
+      userId: user.id,
+      contentHash,
+      lineCount,
+      expiresAt: new Date(Date.now() + REVIEW_RETENTION_MS),
+      reuse: reusable,
+    });
+
+    return reusedReview;
+  }
+
+  // 2. Daily quota: only non-cached reviews count against the rolling 24-hour limit.
+  const dailyLimit = env.DAILY_REVIEW_LIMIT;
+
+  if (dailyLimit > 0) {
+    const windowStart = new Date(Date.now() - 24 * 60 * 60 * 1000);
+    const usedQuota = await countRecentNonReusedReviews(user.id, windowStart);
+
+    if (usedQuota >= dailyLimit) {
+      throw new AppError(
+        `Daily review limit reached (${dailyLimit} reviews per 24 hours). Please try again later.`,
+        429,
+      );
+    }
+  }
+
+  // 3. Save the review and source code in PostgreSQL.
   const review = await createReviewRecord({
     ...input,
     userId: user.id,
@@ -36,10 +78,10 @@ export const createReview = async (user: AuthenticatedUser, input: ReviewSubmiss
     expiresAt: new Date(Date.now() + REVIEW_RETENTION_MS),
   });
 
-  // 2. Enqueue the review for background processing.
+  // 4. Enqueue the review for background processing.
   await enqueueReviewJob(review.id);
 
-  // 3. Return the created review.
+  // 5. Return the created review.
   return review;
 };
 
@@ -279,6 +321,7 @@ type CompleteReviewInput = {
   provider: string;
   model: string;
   promptVersion: string;
+  usage?: { inputTokens: number; outputTokens: number };
 };
 
 export async function completeReview(
@@ -296,6 +339,7 @@ export async function completeReview(
   // 3. Save the AI result and complete the review atomically.
   const completion = await completeReviewRecord({
     reviewId,
+    userId: lifecycleState.userId,
     expectedAttemptCount: lifecycleState.attemptCount,
     ...result,
     transitionedAt: new Date(),

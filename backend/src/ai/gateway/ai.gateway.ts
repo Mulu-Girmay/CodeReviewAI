@@ -1,6 +1,8 @@
 import logger from '../../infrastructure/logger/winston.js';
 import type { AIProvider } from '../interfaces/ai-provider.interface.js';
-import type { AIReviewRequest, AIReviewResponse } from '../interfaces/ai.types.js';
+import type { AIReviewRequest, AIReviewResponse, AITokenUsage } from '../interfaces/ai.types.js';
+
+const NO_USAGE: AITokenUsage = { inputTokens: 0, outputTokens: 0 };
 
 export class AIGateway {
   private readonly providers: AIProvider[];
@@ -21,10 +23,13 @@ export class AIGateway {
   async reviewCodeWithProvider(request: AIReviewRequest) {
     for (const [index, provider] of this.providers.entries()) {
       try {
+        const response = await provider.reviewCode(request);
+
         return {
-          response: await provider.reviewCode(request),
+          response,
           provider: provider.providerName,
           model: provider.modelName,
+          usage: response.usage ?? NO_USAGE,
         };
       } catch (error) {
         logger.warn('AI provider failed', {

@@ -1250,6 +1250,7 @@ export const ReviewScalarFieldEnum = {
   fileName: 'fileName',
   programmingLanguage: 'programmingLanguage',
   status: 'status',
+  reused: 'reused',
   contentHash: 'contentHash',
   lineCount: 'lineCount',
   attemptCount: 'attemptCount',

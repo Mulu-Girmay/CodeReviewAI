@@ -13,6 +13,9 @@ const {
   const transactionClientMock = {
     review: { create: vi.fn(), updateMany: vi.fn() },
     reviewSource: { create: vi.fn() },
+    finding: { createMany: vi.fn() },
+    providerActivity: { create: vi.fn() },
+    usageRecord: { upsert: vi.fn() },
     reviewStatusHistory: { create: vi.fn(), findFirst: vi.fn() },
   };
 
@@ -41,11 +44,15 @@ vi.mock('../../src/infrastructure/database/db.js', () => ({
 }));
 
 import {
+  completeReviewRecord,
+  countRecentNonReusedReviews,
+  createReusedReviewRecord,
   createReviewRecord,
   deleteReviewForUser,
   findReviewForUser,
   findReviewLifecycleState,
   findReviewLifecycleStateForUser,
+  findReusableReviewForUser,
   listReviewsForUser,
   transitionReviewRecord,
 } from '../../src/modules/reviews/review.repository.js';
@@ -68,6 +75,9 @@ describe('createReviewRecord', () => {
     transactionClientMock.review.create.mockResolvedValue(review);
     transactionClientMock.review.updateMany.mockResolvedValue({ count: 1 });
     transactionClientMock.reviewSource.create.mockResolvedValue({});
+    transactionClientMock.finding.createMany.mockResolvedValue({ count: 1 });
+    transactionClientMock.providerActivity.create.mockResolvedValue({});
+    transactionClientMock.usageRecord.upsert.mockResolvedValue({});
     transactionClientMock.reviewStatusHistory.create.mockResolvedValue({});
     transactionClientMock.reviewStatusHistory.findFirst.mockResolvedValue(null);
     prismaTransactionMock.mockImplementation(
@@ -116,15 +126,308 @@ describe('createReviewRecord', () => {
     expect(prismaTransactionMock).toHaveBeenCalledOnce();
   });
 
-  it('loads only the status and attempt count for lifecycle validation', async () => {
-    const state = { status: ReviewStatus.PROCESSING, attemptCount: 1 };
+  it('counts only non-reused reviews inside the rolling quota window', async () => {
+    prismaReviewCountMock.mockResolvedValue(7);
+    const since = new Date('2026-12-21T00:00:00.000Z');
+
+    await expect(countRecentNonReusedReviews('developer-123', since)).resolves.toBe(7);
+
+    expect(prismaReviewCountMock).toHaveBeenCalledWith({
+      where: {
+        userId: 'developer-123',
+        reused: false,
+        createdAt: { gte: since },
+      },
+    });
+  });
+
+  it('completes a review while recording provider activity and daily usage with tokens', async () => {
+    await expect(
+      completeReviewRecord({
+        reviewId: 'review-123',
+        userId: 'developer-123',
+        expectedAttemptCount: 1,
+        summary: 'Review summary',
+        fixedCode: null,
+        provider: 'gemini',
+        model: 'gemini-3.8-flash',
+        promptVersion: 'code-review-v2-rag',
+        findings: [],
+        usage: { inputTokens: 210, outputTokens: 64 },
+        transitionedAt: new Date('2026-12-21T12:00:00.000Z'),
+      }),
+    ).resolves.toBe('updated');
+
+    expect(transactionClientMock.review.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ status: ReviewStatus.COMPLETED }),
+      }),
+    );
+    expect(transactionClientMock.providerActivity.create).toHaveBeenCalledWith({
+      data: {
+        reviewId: 'review-123',
+        provider: 'gemini',
+        model: 'gemini-3.8-flash',
+        attemptNumber: 1,
+        requestStatus: 'SUCCESS',
+        inputTokens: 210n,
+        outputTokens: 64n,
+      },
+    });
+    expect(transactionClientMock.usageRecord.upsert).toHaveBeenCalledWith({
+      where: {
+        userId_date: {
+          userId: 'developer-123',
+          date: expect.any(Date),
+        },
+      },
+      create: {
+        userId: 'developer-123',
+        date: expect.any(Date),
+        reviewCount: 1,
+        inputTokens: 210n,
+        outputTokens: 64n,
+      },
+      update: {
+        reviewCount: { increment: 1 },
+        inputTokens: { increment: 210n },
+        outputTokens: { increment: 64n },
+      },
+    });
+    expect(transactionClientMock.reviewStatusHistory.create).toHaveBeenCalledWith({
+      data: {
+        reviewId: 'review-123',
+        previousStatus: ReviewStatus.PROCESSING,
+        newStatus: ReviewStatus.COMPLETED,
+        reason: 'AI review completed',
+      },
+    });
+  });
+
+  it('completes a review without token usage by recording zero-token usage', async () => {
+    await expect(
+      completeReviewRecord({
+        reviewId: 'review-123',
+        userId: 'developer-123',
+        expectedAttemptCount: 1,
+        summary: 'Review summary',
+        fixedCode: null,
+        provider: 'mock',
+        model: 'mock-v1',
+        promptVersion: 'code-review-v2-rag',
+        findings: [],
+        transitionedAt: new Date('2026-12-21T12:00:00.000Z'),
+      }),
+    ).resolves.toBe('updated');
+
+    expect(transactionClientMock.providerActivity.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        provider: 'mock',
+        inputTokens: 0n,
+        outputTokens: 0n,
+      }),
+    });
+    expect(transactionClientMock.usageRecord.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        create: expect.objectContaining({
+          reviewCount: 1,
+          inputTokens: 0n,
+          outputTokens: 0n,
+        }),
+      }),
+    );
+  });
+
+  it('does not record usage when the completion update loses its race', async () => {
+    transactionClientMock.review.updateMany.mockResolvedValue({ count: 0 });
+
+    await expect(
+      completeReviewRecord({
+        reviewId: 'review-123',
+        userId: 'developer-123',
+        expectedAttemptCount: 1,
+        summary: 'Review summary',
+        fixedCode: null,
+        provider: 'mock',
+        model: 'mock-v1',
+        promptVersion: 'code-review-v2-rag',
+        findings: [],
+        transitionedAt: new Date('2026-12-21T12:00:00.000Z'),
+      }),
+    ).resolves.toBe('stale');
+
+    expect(transactionClientMock.providerActivity.create).not.toHaveBeenCalled();
+    expect(transactionClientMock.usageRecord.upsert).not.toHaveBeenCalled();
+  });
+
+  it('finds a reusable completed review scoped to the same user and prompt version', async () => {
+    prismaReviewFindFirstMock.mockResolvedValue({
+      summary: 'Earlier summary',
+      fixedCode: 'const fixed = true;',
+      provider: 'gemini',
+      model: 'gemini-3.8-flash',
+      promptVersion: 'code-review-v2-rag',
+      findings: [],
+    });
+
+    await expect(
+      findReusableReviewForUser({
+        userId: 'developer-123',
+        contentHash: input.contentHash,
+        programmingLanguage: ProgrammingLanguage.PYTHON,
+        promptVersion: 'code-review-v2-rag',
+      }),
+    ).resolves.toEqual({
+      summary: 'Earlier summary',
+      fixedCode: 'const fixed = true;',
+      provider: 'gemini',
+      model: 'gemini-3.8-flash',
+      promptVersion: 'code-review-v2-rag',
+      findings: [],
+    });
+
+    expect(prismaReviewFindFirstMock).toHaveBeenCalledWith({
+      where: {
+        userId: 'developer-123',
+        contentHash: input.contentHash,
+        programmingLanguage: ProgrammingLanguage.PYTHON,
+        status: ReviewStatus.COMPLETED,
+        promptVersion: 'code-review-v2-rag',
+        expiresAt: { gt: expect.any(Date) },
+      },
+      orderBy: { createdAt: 'desc' },
+      select: {
+        summary: true,
+        fixedCode: true,
+        provider: true,
+        model: true,
+        promptVersion: true,
+        findings: {
+          orderBy: { createdAt: 'asc' },
+          select: {
+            category: true,
+            severity: true,
+            title: true,
+            description: true,
+            explanation: true,
+            lineStart: true,
+            lineEnd: true,
+            locationUnverified: true,
+            recommendation: true,
+            suggestedCode: true,
+            guidelineRefs: true,
+          },
+        },
+      },
+    });
+  });
+
+  it('returns no reusable result when nothing matches or the summary is missing', async () => {
+    prismaReviewFindFirstMock.mockResolvedValueOnce(null);
+    prismaReviewFindFirstMock.mockResolvedValueOnce({
+      summary: null,
+      fixedCode: null,
+      provider: null,
+      model: null,
+      promptVersion: 'code-review-v2-rag',
+      findings: [],
+    });
+
+    const lookup = {
+      userId: 'developer-123',
+      contentHash: input.contentHash,
+      programmingLanguage: ProgrammingLanguage.PYTHON,
+      promptVersion: 'code-review-v2-rag',
+    };
+
+    await expect(findReusableReviewForUser(lookup)).resolves.toBeNull();
+    await expect(findReusableReviewForUser(lookup)).resolves.toBeNull();
+  });
+
+  it('creates a completed reused review with copied findings and history reason', async () => {
+    const reusedReview = { id: 'review-reused', status: ReviewStatus.COMPLETED };
+    transactionClientMock.review.create.mockResolvedValue(reusedReview);
+
+    const copiedFinding = {
+      category: 'SECURITY',
+      severity: 'HIGH',
+      title: 'Earlier finding',
+      description: 'Earlier description',
+      explanation: 'Earlier explanation',
+      lineStart: 1,
+      lineEnd: 1,
+      locationUnverified: false,
+      recommendation: 'Earlier recommendation',
+      suggestedCode: null,
+      guidelineRefs: ['sec-sqli: SQL injection'],
+    };
+
+    await expect(
+      createReusedReviewRecord({
+        ...input,
+        reuse: {
+          summary: 'Earlier summary',
+          fixedCode: 'const fixed = true;',
+          provider: 'gemini',
+          model: 'gemini-3.8-flash',
+          promptVersion: 'code-review-v2-rag',
+          findings: [copiedFinding],
+        },
+      }),
+    ).resolves.toBe(reusedReview);
+
+    expect(transactionClientMock.review.create).toHaveBeenCalledWith({
+      data: {
+        userId: input.userId,
+        inputType: InputType.FILE_UPLOAD,
+        fileName: input.fileName,
+        programmingLanguage: ProgrammingLanguage.PYTHON,
+        status: ReviewStatus.COMPLETED,
+        reused: true,
+        contentHash: input.contentHash,
+        lineCount: input.lineCount,
+        summary: 'Earlier summary',
+        fixedCode: 'const fixed = true;',
+        provider: 'gemini',
+        model: 'gemini-3.8-flash',
+        promptVersion: 'code-review-v2-rag',
+        finishedAt: expect.any(Date),
+        expiresAt: input.expiresAt,
+      },
+    });
+    expect(transactionClientMock.reviewSource.create).toHaveBeenCalledWith({
+      data: {
+        reviewId: reusedReview.id,
+        sourceCode: input.sourceCode,
+      },
+    });
+    expect(transactionClientMock.finding.createMany).toHaveBeenCalledWith({
+      data: [
+        {
+          reviewId: reusedReview.id,
+          ...copiedFinding,
+        },
+      ],
+    });
+    expect(transactionClientMock.reviewStatusHistory.create).toHaveBeenCalledWith({
+      data: {
+        reviewId: reusedReview.id,
+        previousStatus: null,
+        newStatus: ReviewStatus.COMPLETED,
+        reason: 'Reused earlier result',
+      },
+    });
+  });
+
+  it('loads the status, attempt count, and owner for lifecycle validation', async () => {
+    const state = { status: ReviewStatus.PROCESSING, attemptCount: 1, userId: 'developer-123' };
     prismaReviewFindUniqueMock.mockResolvedValue(state);
 
     await expect(findReviewLifecycleState('review-123')).resolves.toBe(state);
 
     expect(prismaReviewFindUniqueMock).toHaveBeenCalledWith({
       where: { id: 'review-123' },
-      select: { status: true, attemptCount: true },
+      select: { status: true, attemptCount: true, userId: true },
     });
   });
 
@@ -206,10 +509,12 @@ describe('createReviewRecord', () => {
         status: true,
         lineCount: true,
         attemptCount: true,
+        reused: true,
         summary: true,
         fixedCode: true,
         provider: true,
         model: true,
+        promptVersion: true,
         failureReason: true,
         failureMessage: true,
         startedAt: true,

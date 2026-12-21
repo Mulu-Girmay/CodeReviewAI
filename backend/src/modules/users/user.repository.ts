@@ -1,4 +1,5 @@
 import { prisma } from '../../infrastructure/database/db.js';
+import { countRecentNonReusedReviews } from '../reviews/review.repository.js';
 import { Prisma } from '../../generated/prisma/client.js';
 import type { UserRole, UserStatus } from '../../generated/prisma/enums.js';
 import type { ListUsersQuery } from './user.validation.js';
@@ -22,6 +23,26 @@ const userListSelect = {
 
 export const findUserById = (userId: string) =>
   prisma.user.findUnique({ where: { id: userId }, select: userPublicSelect });
+
+/** Loads today's aggregated usage row for a user, if one exists. */
+export const findTodayUsageRecord = (userId: string, date: Date) =>
+  prisma.usageRecord.findUnique({
+    where: {
+      userId_date: { userId, date },
+    },
+    select: {
+      reviewCount: true,
+      inputTokens: true,
+      outputTokens: true,
+    },
+  });
+
+/** Shared helper so the users module and review completion agree on "today". */
+export const toUsageDate = (): Date => {
+  const date = new Date();
+  date.setUTCHours(0, 0, 0, 0);
+  return date;
+};
 
 export const findUserByIdWithPassword = (userId: string) =>
   prisma.user.findUnique({ where: { id: userId } });

@@ -117,4 +117,35 @@ describe('GeminiAdapter', () => {
       }),
     ).rejects.toThrow('Gemini API unavailable');
   });
+
+  it('should map provider usage metadata to token counts', async () => {
+    generateContentMock.mockResolvedValue({
+      text: JSON.stringify(validResponse),
+      usageMetadata: {
+        promptTokenCount: 120,
+        candidatesTokenCount: 45,
+        totalTokenCount: 165,
+      },
+    });
+
+    const result = await adapter.reviewCode({
+      sourceCode: 'const user = null;',
+      programmingLanguage: 'JAVASCRIPT',
+    });
+
+    expect(result.usage).toEqual({ inputTokens: 120, outputTokens: 45 });
+  });
+
+  it('should not report usage when the provider omits usage metadata', async () => {
+    generateContentMock.mockResolvedValue({
+      text: JSON.stringify(validResponse),
+    });
+
+    const result = await adapter.reviewCode({
+      sourceCode: 'const user = null;',
+      programmingLanguage: 'JAVASCRIPT',
+    });
+
+    expect(result.usage).toBeUndefined();
+  });
 });

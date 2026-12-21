@@ -61,6 +61,20 @@ describe('Review AI Service', () => {
     expect(result.findings).toHaveLength(1);
   });
 
+  it('should forward provider token usage alongside the review result', async () => {
+    const { service } = createTestService({
+      ...validResponse,
+      usage: { inputTokens: 25, outputTokens: 6 },
+    });
+
+    const result = await service.analyzeReview({
+      sourceCode: 'const value = 10;\nconsole.log(value);',
+      programmingLanguage: 'JavaScript',
+    });
+
+    expect(result.usage).toEqual({ inputTokens: 25, outputTokens: 6 });
+  });
+
   it('should mark findings with out-of-range lines as unverified', async () => {
     const { service } = createTestService();
 

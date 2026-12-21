@@ -34,8 +34,10 @@ const review = {
   summary: 'One potential security issue was found.',
   fixedCode: 'const first = 1;\nconst second = 2;\nconst safe = query("SELECT ?", [value]);',
   attemptCount: 1,
+  reused: false,
   provider: 'Test provider',
   model: 'test-model',
+  promptVersion: 'code-review-v2-rag',
   failureReason: null,
   failureMessage: null,
   startedAt: '2026-12-01T10:00:00.000Z',
@@ -162,6 +164,26 @@ describe('ReviewDetailsPage', () => {
       'review-123',
       expect.objectContaining({ pollingInterval: 0 }),
     )
+  })
+
+  it('marks reused reviews with a visible note in the status card', () => {
+    getReviewStateMock.mockReturnValue({
+      data: { data: { ...review, reused: true } },
+    })
+    getReviewMock.mockReturnValue({
+      data: {
+        message: 'Review retrieved successfully',
+        data: { ...review, reused: true },
+      },
+      isLoading: false,
+      isError: false,
+      refetch: vi.fn(),
+    })
+
+    renderPage()
+
+    expect(screen.getByText('Reused earlier result')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Re-run review/i })).toBeDisabled()
   })
 
   it('keeps refreshing and leaves status history expanded while processing', () => {

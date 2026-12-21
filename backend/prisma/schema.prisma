@@ -129,6 +129,10 @@ model Review {
 
   status ReviewStatus @default(PENDING)
 
+  // Marks reviews completed by reusing an earlier result for the same content
+  // instead of calling the AI provider again.
+  reused Boolean @default(false)
+
   contentHash  String @db.VarChar(64)
   lineCount    Int
   attemptCount Int    @default(0)

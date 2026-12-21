@@ -5,6 +5,7 @@ import {
   createUserByAdministrator,
   deleteUser,
   getProfile,
+  getTodayUsage,
   getUserById,
   listUsers,
   setUserStatus,
@@ -33,6 +34,16 @@ export const getProfileController: RequestHandler = async (req, res, next) => {
     if (!req.user) throw new AppError('Authentication required', 401);
     const data = await getProfile(req.user.id);
     res.status(200).json({ message: 'Profile retrieved successfully', data });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getUsageController: RequestHandler = async (req, res, next) => {
+  try {
+    if (!req.user) throw new AppError('Authentication required', 401);
+    const data = await getTodayUsage(req.user.id);
+    res.status(200).json({ message: 'Usage retrieved successfully', data });
   } catch (error) {
     next(error);
   }

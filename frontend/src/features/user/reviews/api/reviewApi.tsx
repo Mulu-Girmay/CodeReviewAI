@@ -65,8 +65,10 @@ export interface ReviewStatusTransition {
 
 export interface ReviewDetail extends ReviewListItem {
   attemptCount: number
+  reused: boolean
   provider: string | null
   model: string | null
+  promptVersion: string | null
   fixedCode: string | null
   failureReason: string | null
   failureMessage: string | null

@@ -8,6 +8,8 @@ import { validateFindingLocations } from './review-location.validator.js';
 
 const PROMPT_VERSION = 'code-review-v2-rag';
 
+export { PROMPT_VERSION };
+
 export function createReviewAIService(
   gateway: AIGateway = createAIGateway(),
   retrieve: typeof retrieveGuidelines = retrieveGuidelines,
@@ -42,6 +44,7 @@ export function createReviewAIService(
       provider: result.provider,
       model: result.model,
       promptVersion: PROMPT_VERSION,
+      usage: result.usage,
     };
   }
 

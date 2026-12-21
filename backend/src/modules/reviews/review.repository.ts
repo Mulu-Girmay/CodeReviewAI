@@ -1,10 +1,50 @@
-import { FailureReason, InputType, ReviewStatus } from '../../generated/prisma/enums.js';
+import {
+  FailureReason,
+  InputType,
+  ProgrammingLanguage,
+  ProviderRequestStatus,
+  ReviewStatus,
+} from '../../generated/prisma/enums.js';
 import { prisma } from '../../infrastructure/database/db.js';
 import type { ReviewListQuery, ReviewSubmissionInput } from './review.validation.js';
 import type { ReviewFindingInput } from '../../ai/interfaces/ai.types.js';
 const TIMEOUT_RETRY_REASON = 'TIMEOUT_RETRY';
 const WORKER_RETRY_REASON = 'WORKER_RETRY';
 const EXPLICIT_RETRY_REASON = 'EXPLICIT_RETRY';
+
+// Status history reason recorded when a review is completed from an earlier result.
+export const REUSED_REVIEW_REASON = 'Reused earlier result';
+
+export const findingCopySelect = {
+  category: true,
+  severity: true,
+  title: true,
+  description: true,
+  explanation: true,
+  lineStart: true,
+  lineEnd: true,
+  locationUnverified: true,
+  recommendation: true,
+  suggestedCode: true,
+  guidelineRefs: true,
+} as const;
+
+export type ReusableReviewResult = {
+  summary: string;
+  fixedCode: string | null;
+  provider: string | null;
+  model: string | null;
+  // Nullable on the model, but a reuse lookup can only match a non-null value.
+  promptVersion: string | null;
+  findings: ReviewFindingInput[];
+};
+
+export type FindReusableReviewInput = {
+  userId: string;
+  contentHash: string;
+  programmingLanguage: ProgrammingLanguage;
+  promptVersion: string;
+};
 
 export type CreateReviewRecordInput = ReviewSubmissionInput & {
   userId: string;
@@ -16,6 +56,7 @@ export type CreateReviewRecordInput = ReviewSubmissionInput & {
 export type ReviewLifecycleState = {
   status: ReviewStatus;
   attemptCount: number;
+  userId: string;
 };
 
 type TransitionReviewRecordInputBase = {
@@ -100,12 +141,129 @@ export const createReviewRecord = async (input: CreateReviewRecordInput) => {
   });
 };
 
+/**
+ * Finds the most recent completed, unexpired review the SAME user created for the same
+ * content hash, language, and prompt version. Reuse is strictly per user: cross-user reuse
+ * would leak what other people submitted.
+ */
+export const findReusableReviewForUser = async (
+  input: FindReusableReviewInput,
+): Promise<ReusableReviewResult | null> => {
+  const review = await prisma.review.findFirst({
+    where: {
+      userId: input.userId,
+      contentHash: input.contentHash,
+      programmingLanguage: input.programmingLanguage,
+      status: ReviewStatus.COMPLETED,
+      promptVersion: input.promptVersion,
+      expiresAt: { gt: new Date() },
+    },
+    orderBy: { createdAt: 'desc' },
+    select: {
+      summary: true,
+      fixedCode: true,
+      provider: true,
+      model: true,
+      promptVersion: true,
+      findings: {
+        orderBy: { createdAt: 'asc' },
+        select: findingCopySelect,
+      },
+    },
+  });
+
+  if (!review || review.summary === null) {
+    return null;
+  }
+
+  return {
+    summary: review.summary,
+    fixedCode: review.fixedCode,
+    provider: review.provider,
+    model: review.model,
+    promptVersion: review.promptVersion,
+    findings: review.findings,
+  };
+};
+
+export type CreateReusedReviewRecordInput = CreateReviewRecordInput & {
+  reuse: ReusableReviewResult;
+};
+
+/**
+ * Creates a review that is already COMPLETED by copying the earlier result.
+ * No queue job and no AI provider call are involved.
+ */
+export const createReusedReviewRecord = async (input: CreateReusedReviewRecordInput) => {
+  const finishedAt = new Date();
+
+  return prisma.$transaction(async (tx) => {
+    const review = await tx.review.create({
+      data: {
+        userId: input.userId,
+        inputType: input.inputType,
+        fileName: input.inputType === InputType.FILE_UPLOAD ? input.fileName : null,
+        programmingLanguage: input.programmingLanguage,
+        status: ReviewStatus.COMPLETED,
+        reused: true,
+        contentHash: input.contentHash,
+        lineCount: input.lineCount,
+        summary: input.reuse.summary,
+        fixedCode: input.reuse.fixedCode,
+        provider: input.reuse.provider,
+        model: input.reuse.model,
+        promptVersion: input.reuse.promptVersion,
+        finishedAt,
+        expiresAt: input.expiresAt,
+      },
+    });
+
+    await tx.reviewSource.create({
+      data: {
+        reviewId: review.id,
+        sourceCode: input.sourceCode,
+      },
+    });
+
+    if (input.reuse.findings.length > 0) {
+      await tx.finding.createMany({
+        data: input.reuse.findings.map((finding) => ({
+          reviewId: review.id,
+          category: finding.category,
+          severity: finding.severity,
+          title: finding.title,
+          description: finding.description,
+          explanation: finding.explanation,
+          lineStart: finding.lineStart,
+          lineEnd: finding.lineEnd,
+          locationUnverified: finding.locationUnverified,
+          recommendation: finding.recommendation,
+          suggestedCode: finding.suggestedCode,
+          guidelineRefs: finding.guidelineRefs ?? [],
+        })),
+      });
+    }
+
+    await tx.reviewStatusHistory.create({
+      data: {
+        reviewId: review.id,
+        previousStatus: null,
+        newStatus: ReviewStatus.COMPLETED,
+        reason: REUSED_REVIEW_REASON,
+      },
+    });
+
+    return review;
+  });
+};
+
 export const findReviewLifecycleState = async (reviewId: string) => {
   return prisma.review.findUnique({
     where: { id: reviewId },
     select: {
       status: true,
       attemptCount: true,
+      userId: true,
     },
   });
 };
@@ -260,10 +418,12 @@ export const findReviewForUser = async (reviewId: string, userId: string) => {
       status: true,
       lineCount: true,
       attemptCount: true,
+      reused: true,
       summary: true,
       fixedCode: true,
       provider: true,
       model: true,
+      promptVersion: true,
       failureReason: true,
       failureMessage: true,
       startedAt: true,
@@ -351,8 +511,32 @@ export const findStuckProcessingReviews = async (olderThanMs: number): Promise<s
   return rows.map((r) => r.id);
 };
 
+const toTokenBigInt = (value: number | undefined): bigint =>
+  BigInt(Math.max(0, Math.trunc(value ?? 0)));
+
+const toUsageDate = (): Date => {
+  const date = new Date();
+  date.setUTCHours(0, 0, 0, 0);
+  return date;
+};
+
+/**
+ * Counts the reviews a user created inside the rolling daily-limit window that were
+ * NOT cache hits. Reused reviews are free, so they never consume quota.
+ */
+export const countRecentNonReusedReviews = async (userId: string, since: Date): Promise<number> => {
+  return prisma.review.count({
+    where: {
+      userId,
+      reused: false,
+      createdAt: { gte: since },
+    },
+  });
+};
+
 export type CompleteReviewRecordInput = {
   reviewId: string;
+  userId: string;
   expectedAttemptCount: number;
   summary: string;
   fixedCode: string | null;
@@ -360,6 +544,7 @@ export type CompleteReviewRecordInput = {
   model: string;
   promptVersion: string;
   findings: ReviewFindingInput[];
+  usage?: { inputTokens: number; outputTokens: number };
   transitionedAt: Date;
 };
 
@@ -415,7 +600,47 @@ export const completeReviewRecord = async (
       });
     }
 
-    // 3. Record the status transition.
+    // 3. Record the provider call (tokens included) for this completed review.
+    await tx.providerActivity.create({
+      data: {
+        reviewId: input.reviewId,
+        provider: input.provider,
+        model: input.model,
+        attemptNumber: input.expectedAttemptCount,
+        requestStatus: ProviderRequestStatus.SUCCESS,
+        inputTokens: toTokenBigInt(input.usage?.inputTokens),
+        outputTokens: toTokenBigInt(input.usage?.outputTokens),
+      },
+    });
+
+    // 4. Accumulate today's usage for the owning user. Reused reviews skip this path,
+    //    so they never add tokens or review counts.
+    const usageDate = toUsageDate();
+    const inputTokens = toTokenBigInt(input.usage?.inputTokens);
+    const outputTokens = toTokenBigInt(input.usage?.outputTokens);
+
+    await tx.usageRecord.upsert({
+      where: {
+        userId_date: {
+          userId: input.userId,
+          date: usageDate,
+        },
+      },
+      create: {
+        userId: input.userId,
+        date: usageDate,
+        reviewCount: 1,
+        inputTokens,
+        outputTokens,
+      },
+      update: {
+        reviewCount: { increment: 1 },
+        inputTokens: { increment: inputTokens },
+        outputTokens: { increment: outputTokens },
+      },
+    });
+
+    // 5. Record the status transition.
     await tx.reviewStatusHistory.create({
       data: {
         reviewId: input.reviewId,
