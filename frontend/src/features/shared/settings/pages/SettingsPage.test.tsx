@@ -38,26 +38,42 @@ describe('SettingsPage', () => {
     getMeMock.mockReturnValue({ isLoading: false, isError: false })
   })
 
-  it('shows account and system preferences together', () => {
+  it('organizes settings into Profile & Account, Security, and Preferences tabs', () => {
     renderPage()
 
     expect(screen.getByRole('heading', { name: 'Account & system settings' })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Profile & Account' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
+    expect(screen.getByRole('tab', { name: 'Security' })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Preferences' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Account' })).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Security' }))
+    expect(screen.getByRole('heading', { name: 'Security' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Change password' })).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Preferences' }))
     expect(screen.getByRole('heading', { name: 'System preferences' })).toBeInTheDocument()
   })
 
-  it('updates and persists the theme preference', () => {
+  it('updates and persists the theme preference with dark-mode contrast', () => {
     const { store } = renderPage()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Dark' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Preferences' }))
+    const darkButton = screen.getByRole('button', { name: 'Dark' })
+    fireEvent.click(darkButton)
 
     expect(store.getState().ui.theme).toBe('dark')
-    expect(screen.getByRole('button', { name: 'Dark' })).toHaveAttribute('aria-pressed', 'true')
+    expect(darkButton).toHaveAttribute('aria-pressed', 'true')
+    expect(darkButton).toHaveClass('dark:text-black')
   })
 
   it('persists the selected default review language', () => {
     renderPage()
 
+    fireEvent.click(screen.getByRole('tab', { name: 'Preferences' }))
     fireEvent.change(screen.getByLabelText('Default programming language'), {
       target: { value: 'PYTHON' },
     })
