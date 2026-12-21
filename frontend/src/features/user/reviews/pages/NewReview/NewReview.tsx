@@ -16,7 +16,11 @@ import {
 } from '../../../../shared/settings/reviewPreferences'
 import { CodeEditor } from '../../components/CodeEditor'
 import { CodeClipboardMenu } from '../../components/CodeClipboardMenu'
-import { useCreateReviewMutation, useGetReviewQuery } from '../../api/reviewApi'
+import {
+  useCreateReviewMutation,
+  useGetReviewQuery,
+  useGetUserReviewUsageQuery,
+} from '../../api/reviewApi'
 import {
   MAX_SOURCE_CODE_BYTES,
   reviewSubmissionSchema,
@@ -48,6 +52,7 @@ export function NewReviewPage() {
   const { data: editReviewData } = useGetReviewQuery(editReviewId, {
     skip: !editReviewId,
   })
+  const { data: usageData } = useGetUserReviewUsageQuery()
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [successMessage, setSuccessMessage] = useState<string | null>(null)
   const [selectedFileName, setSelectedFileName] = useState<string | null>(null)
@@ -282,6 +287,13 @@ export function NewReviewPage() {
           >
             Analyze code
           </AppButton>
+          {usageData && (
+            <p className="mt-3 text-xs leading-5 text-text-secondary" aria-live="polite">
+              {usageData.data.unlimited
+                ? `${usageData.data.used} reviews used today (no daily limit)`
+                : `${usageData.data.used} of ${usageData.data.limit} reviews used today`}
+            </p>
+          )}
           <p className="mt-3 text-xs leading-5 text-text-secondary">
             Your source is submitted to the workspace’s configured review provider.
           </p>

@@ -76,6 +76,7 @@ describe('review status lifecycle concurrency', () => {
       expect(finalState).toEqual({
         status: ReviewStatus.PROCESSING,
         attemptCount: 1,
+        userId: user.id,
       });
       expect(transitionHistory).toHaveLength(1);
     } finally {

@@ -1,0 +1,66 @@
+[
+  {
+    "id": "csharp-sql-concatenation",
+    "language": "CSHARP",
+    "code": "public class UserRepository\n{\n    private readonly IDbConnection connection;\n\n    public User FindByName(string name)\n    {\n        var sql = \"SELECT * FROM Users WHERE Name = '\" + name + \"'\";\n        var result = connection.Query<User>(sql).FirstOrDefault();\n        return result;\n    }\n}\n",
+    "expected": [
+      {
+        "category": "SECURITY",
+        "lineStart": 7,
+        "lineEnd": 7,
+        "note": "Name is concatenated into an executed SQL string."
+      }
+    ]
+  },
+  {
+    "id": "csharp-missing-await",
+    "language": "CSHARP",
+    "code": "public class NotificationService\n{\n    public async Task NotifyAllAsync(IEnumerable<User> users)\n    {\n        foreach (var user in users)\n        {\n            SendEmailAsync(user.Email);\n        }\n    }\n}\n",
+    "expected": [
+      {
+        "category": "BUG",
+        "lineStart": 7,
+        "lineEnd": 7,
+        "note": "Async send is called without await inside the loop."
+      }
+    ]
+  },
+  {
+    "id": "csharp-weak-hash",
+    "language": "CSHARP",
+    "code": "public static class PasswordHasher\n{\n    public static string Hash(string password)\n    {\n        using var sha = System.Security.Cryptography.SHA1.Create();\n        var bytes = sha.ComputeHash(Encoding.UTF8.GetBytes(password));\n        return Convert.ToHexString(bytes);\n    }\n}\n",
+    "expected": [
+      {
+        "category": "SECURITY",
+        "lineStart": 4,
+        "lineEnd": 4,
+        "note": "SHA1 is used to hash passwords."
+      }
+    ]
+  },
+  {
+    "id": "csharp-off-by-one",
+    "language": "CSHARP",
+    "code": "public static class Paginator\n{\n    public static List<T> TakePage<T>(List<T> items, int page, int size)\n    {\n        var skip = page * size;\n        return items.GetRange(skip, size);\n    }\n}\n",
+    "expected": [
+      {
+        "category": "BUG",
+        "lineStart": 5,
+        "lineEnd": 6,
+        "note": "GetRange throws when the requested range exceeds the list."
+      }
+    ]
+  },
+  {
+    "id": "csharp-clean-controller",
+    "language": "CSHARP",
+    "code": "[ApiController]\npublic sealed class HealthController : ControllerBase\n{\n    private readonly HealthCheck healthCheck;\n\n    public HealthController(HealthCheck healthCheck)\n    {\n        this.healthCheck = healthCheck;\n    }\n\n    [HttpGet(\"/health\")]\n    public IActionResult Get()\n    {\n        var status = healthCheck.Current();\n        return Ok(new { status });\n    }\n}\n",
+    "expected": []
+  },
+  {
+    "id": "csharp-clean-mapper",
+    "language": "CSHARP",
+    "code": "public static class MoneyExtensions\n{\n    public static string Format(this Money money) =>\n        money.Currency switch\n        {\n            \"USD\" => $\"${money.Amount:0.00}\",\n            \"EUR\" => $\"€{money.Amount:0.00}\",\n            _ => $\"{money.Amount:0.00} {money.Currency}\"\n        };\n}\n",
+    "expected": []
+  }
+]

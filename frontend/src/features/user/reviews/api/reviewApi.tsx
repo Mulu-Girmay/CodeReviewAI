@@ -83,6 +83,18 @@ export interface ReviewDetailResponse {
   data: ReviewDetail
 }
 
+export interface ReviewUsageResponse {
+  message: string
+  data: {
+    date: string
+    used: number
+    limit: number
+    unlimited: boolean
+    inputTokens: number
+    outputTokens: number
+  }
+}
+
 export const reviewApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
     getReviews: builder.query<
@@ -106,6 +118,10 @@ export const reviewApi = baseApi.injectEndpoints({
         body,
       }),
       invalidatesTags: ['Review'],
+    }),
+    getUserReviewUsage: builder.query<ReviewUsageResponse, void>({
+      query: () => '/users/me/usage',
+      providesTags: ['Review'],
     }),
     retryReview: builder.mutation<
       { message: string; data: { reviewId: string; status: ReviewStatus } },
@@ -131,6 +147,7 @@ export const {
   useGetReviewsQuery,
   useGetReviewQuery,
   useCreateReviewMutation,
+  useGetUserReviewUsageQuery,
   useRetryReviewMutation,
   useDeleteReviewMutation,
 } = reviewApi

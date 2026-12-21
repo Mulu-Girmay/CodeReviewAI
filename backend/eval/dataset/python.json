@@ -1,0 +1,79 @@
+[
+  {
+    "id": "py-sql-injection",
+    "language": "PYTHON",
+    "code": "def find_user(cursor, email):\n    query = \"SELECT * FROM users WHERE email = '%s'\" % email\n    cursor.execute(query)\n    return cursor.fetchone()\n",
+    "expected": [
+      {
+        "category": "SECURITY",
+        "lineStart": 2,
+        "lineEnd": 2,
+        "note": "Email is formatted straight into the executed SQL string."
+      }
+    ]
+  },
+  {
+    "id": "py-mutable-default",
+    "language": "PYTHON",
+    "code": "def collect_tags(tags=[]):\n    tags.append(\"latest\")\n    return tags\n",
+    "expected": [
+      {
+        "category": "BUG",
+        "lineStart": 1,
+        "lineEnd": 1,
+        "note": "Mutable default argument is shared across every call."
+      }
+    ]
+  },
+  {
+    "id": "py-bare-except",
+    "language": "PYTHON",
+    "code": "import json\n\ndef parse_config(raw):\n    try:\n        return json.loads(raw)\n    except Exception:\n        pass\n",
+    "expected": [
+      {
+        "category": "CODE_QUALITY",
+        "lineStart": 6,
+        "lineEnd": 7,
+        "note": "Every failure is swallowed by a broad except and pass."
+      }
+    ]
+  },
+  {
+    "id": "py-resource-leak",
+    "language": "PYTHON",
+    "code": "def read_header(path):\n    handle = open(path, \"rb\")\n    data = handle.read(16)\n    return data\n",
+    "expected": [
+      {
+        "category": "BUG",
+        "lineStart": 2,
+        "lineEnd": 4,
+        "note": "File handle is opened without a context manager and never closed."
+      }
+    ]
+  },
+  {
+    "id": "py-weak-random",
+    "language": "PYTHON",
+    "code": "import random\n\ndef generate_token():\n    value = random.randint(0, 999999)\n    return str(value)\n",
+    "expected": [
+      {
+        "category": "SECURITY",
+        "lineStart": 4,
+        "lineEnd": 4,
+        "note": "Session token is produced with a non-cryptographic RNG."
+      }
+    ]
+  },
+  {
+    "id": "py-clean-context-manager",
+    "language": "PYTHON",
+    "code": "import json\n\n\ndef load_config(path):\n    with open(path, \"r\", encoding=\"utf-8\") as handle:\n        return json.load(handle)\n",
+    "expected": []
+  },
+  {
+    "id": "py-clean-dataclass",
+    "language": "PYTHON",
+    "code": "from dataclasses import dataclass\n\n\n@dataclass(frozen=True)\nclass Money:\n    amount: int\n    currency: str\n\n    def convert(self, rate: int, target: str) -> \"Money\":\n        return Money(amount=self.amount * rate, currency=target)\n",
+    "expected": []
+  }
+]

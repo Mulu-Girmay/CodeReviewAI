@@ -8,6 +8,7 @@ import {
   createUserController,
   deleteUserController,
   getProfileController,
+  getUsageController,
   getUserController,
   listUsersController,
   updateProfileController,

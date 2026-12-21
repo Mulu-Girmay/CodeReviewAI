@@ -23,6 +23,7 @@ vi.mock('../../features/user/reviews/api/reviewApi', () => ({
   }),
   useGetReviewQuery: () => ({ data: undefined }),
   useCreateReviewMutation: () => [vi.fn(), { isLoading: false }],
+  useGetUserReviewUsageQuery: () => ({ data: undefined }),
   useDeleteReviewMutation: () => [vi.fn(), { isLoading: false }],
 }))
 

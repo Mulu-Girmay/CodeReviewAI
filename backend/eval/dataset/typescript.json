@@ -1,0 +1,79 @@
+[
+  {
+    "id": "ts-off-by-one",
+    "language": "TYPESCRIPT",
+    "code": "function lastItem(items: string[]): string {\n  if (items.length === 0) {\n    throw new Error('empty');\n  }\n  return items[items.length];\n}\n",
+    "expected": [
+      {
+        "category": "BUG",
+        "lineStart": 5,
+        "lineEnd": 5,
+        "note": "Off-by-one index reads one element past the array end."
+      }
+    ]
+  },
+  {
+    "id": "ts-weak-hash",
+    "language": "TYPESCRIPT",
+    "code": "import { createHash } from 'node:crypto';\n\nexport function hashPassword(password: string): string {\n  const digest = createHash('md5')\n    .update(password)\n    .digest('hex');\n  return digest;\n}\n",
+    "expected": [
+      {
+        "category": "SECURITY",
+        "lineStart": 4,
+        "lineEnd": 4,
+        "note": "MD5 is used to hash a password."
+      }
+    ]
+  },
+  {
+    "id": "ts-resource-leak",
+    "language": "TYPESCRIPT",
+    "code": "import { open } from 'node:fs/promises';\n\nexport async function readHeader(path: string): Promise<Buffer> {\n  const handle = await open(path, 'r');\n  const buffer = Buffer.alloc(16);\n  await handle.read(buffer, 0, 16, 0);\n  return buffer;\n}\n",
+    "expected": [
+      {
+        "category": "BUG",
+        "lineStart": 4,
+        "lineEnd": 7,
+        "note": "Opened file handle is never closed on any return path."
+      }
+    ]
+  },
+  {
+    "id": "ts-unsafe-property-access",
+    "language": "TYPESCRIPT",
+    "code": "interface User {\n  address?: { city?: string };\n}\n\nexport function getCityLabel(user: User): string {\n  return user.address.city.toUpperCase();\n}\n",
+    "expected": [
+      {
+        "category": "BUG",
+        "lineStart": 6,
+        "lineEnd": 6,
+        "note": "Optional address is dereferenced without a null check."
+      }
+    ]
+  },
+  {
+    "id": "ts-raw-sql-interpolation",
+    "language": "TYPESCRIPT",
+    "code": "export async function findOrdersRaw(userId: string): Promise<Order[]> {\n  const sql = `SELECT * FROM orders WHERE user_id = ${userId}`;\n  return database.raw(sql);\n}\n",
+    "expected": [
+      {
+        "category": "SECURITY",
+        "lineStart": 2,
+        "lineEnd": 2,
+        "note": "User identifier is interpolated into a raw SQL string."
+      }
+    ]
+  },
+  {
+    "id": "ts-clean-retry",
+    "language": "TYPESCRIPT",
+    "code": "export async function withRetry<T>(\n  operation: () => Promise<T>,\n  attempts: number,\n  delayMs: number,\n): Promise<T> {\n  let lastError: unknown;\n  for (let attempt = 0; attempt < attempts; attempt += 1) {\n    try {\n      return await operation();\n    } catch (error) {\n      lastError = error;\n      await new Promise((resolve) => setTimeout(resolve, delayMs));\n    }\n  }\n  throw lastError;\n}\n",
+    "expected": []
+  },
+  {
+    "id": "ts-clean-parser",
+    "language": "TYPESCRIPT",
+    "code": "export function parseDuration(value: string): number {\n  const match = /^(\\d+)(ms|s|m)$/.exec(value);\n  if (!match) {\n    throw new TypeError(`Invalid duration: ${value}`);\n  }\n  const amount = Number.parseInt(match[1]!, 10);\n  const unit = match[2]!;\n  const multiplier = unit === 'ms' ? 1 : unit === 's' ? 1000 : 60_000;\n  return amount * multiplier;\n}\n",
+    "expected": []
+  }
+]

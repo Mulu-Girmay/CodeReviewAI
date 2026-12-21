@@ -129,6 +129,12 @@ vi.mock('../../src/infrastructure/database/db.js', () => {
         return { count: data.length };
       }),
     },
+    providerActivity: {
+      create: vi.fn(async () => ({})),
+    },
+    usageRecord: {
+      upsert: vi.fn(async () => ({})),
+    },
   };
 
   return {
@@ -144,6 +150,7 @@ vi.mock('../../src/infrastructure/database/db.js', () => {
           return {
             status: reviewState.review.status,
             attemptCount: reviewState.review.attemptCount,
+            userId: 'developer-retry',
           };
         }),
       },

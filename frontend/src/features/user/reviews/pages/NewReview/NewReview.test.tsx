@@ -4,14 +4,16 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { NewReviewPage } from './NewReview'
 
-const { createReviewMock, getReviewMock } = vi.hoisted(() => ({
+const { createReviewMock, getReviewMock, getUsageMock } = vi.hoisted(() => ({
   createReviewMock: vi.fn(),
   getReviewMock: vi.fn(),
+  getUsageMock: vi.fn(),
 }))
 
 vi.mock('../../api/reviewApi', () => ({
   useCreateReviewMutation: () => [createReviewMock, { isLoading: false }],
   useGetReviewQuery: getReviewMock,
+  useGetUserReviewUsageQuery: getUsageMock,
 }))
 
 describe('NewReviewPage', () => {
@@ -19,7 +21,9 @@ describe('NewReviewPage', () => {
     localStorage.removeItem('default-review-language')
     createReviewMock.mockReset()
     getReviewMock.mockReset()
+    getUsageMock.mockReset()
     getReviewMock.mockReturnValue({ data: undefined })
+    getUsageMock.mockReturnValue({ data: undefined })
     createReviewMock.mockReturnValue({
       unwrap: () =>
         Promise.resolve({ message: 'Review created successfully', data: { id: 'review-1' } }),
@@ -111,6 +115,72 @@ describe('NewReviewPage', () => {
     await user.click(screen.getByRole('menuitem', { name: 'Cut' }))
     expect(writeTextMock).toHaveBeenCalledWith('const pasted = true;')
     expect(screen.getByRole('textbox', { name: 'Source code' })).toHaveValue('')
+  })
+
+  it('shows how many reviews were used today against the daily limit', () => {
+    getUsageMock.mockReturnValue({
+      data: {
+        message: 'Usage retrieved successfully',
+        data: {
+          date: '2026-12-21',
+          used: 3,
+          limit: 20,
+          unlimited: false,
+          inputTokens: 1200,
+          outputTokens: 310,
+        },
+      },
+    })
+
+    renderPage()
+
+    expect(screen.getByText('3 of 20 reviews used today')).toBeInTheDocument()
+  })
+
+  it('shows an unbounded usage note when no daily limit is configured', () => {
+    getUsageMock.mockReturnValue({
+      data: {
+        message: 'Usage retrieved successfully',
+        data: {
+          date: '2026-12-21',
+          used: 3,
+          limit: 0,
+          unlimited: true,
+          inputTokens: 1200,
+          outputTokens: 310,
+        },
+      },
+    })
+
+    renderPage()
+
+    expect(screen.getByText('3 reviews used today (no daily limit)')).toBeInTheDocument()
+  })
+
+  it('shows the backend daily-limit message when submission is rate limited', async () => {
+    const user = userEvent.setup()
+    createReviewMock.mockReturnValue({
+      unwrap: () =>
+        Promise.reject({
+          status: 429,
+          data: {
+            message:
+              'Daily review limit reached (20 reviews per 24 hours). Please try again later.',
+          },
+        }),
+    })
+
+    renderPage()
+
+    await user.type(screen.getByRole('textbox', { name: 'Source code' }), 'const blocked = true;')
+    await user.click(screen.getByRole('button', { name: 'Analyze code' }))
+
+    expect(
+      await screen.findByText(
+        'Daily review limit reached (20 reviews per 24 hours). Please try again later.',
+      ),
+    ).toBeInTheDocument()
+    expect(screen.queryByText('Review details')).not.toBeInTheDocument()
   })
 
   it('pre-fills source code and language when editing an existing review', () => {

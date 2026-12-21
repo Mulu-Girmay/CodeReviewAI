@@ -1,5 +1,4 @@
 import { prisma } from '../../infrastructure/database/db.js';
-import { countRecentNonReusedReviews } from '../reviews/review.repository.js';
 import { Prisma } from '../../generated/prisma/client.js';
 import type { UserRole, UserStatus } from '../../generated/prisma/enums.js';
 import type { ListUsersQuery } from './user.validation.js';

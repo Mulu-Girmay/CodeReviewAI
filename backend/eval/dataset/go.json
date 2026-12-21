@@ -1,0 +1,66 @@
+[
+  {
+    "id": "go-sql-concatenation",
+    "language": "GO",
+    "code": "package store\n\nimport \"database/sql\"\n\nfunc FindUser(db *sql.DB, email string) (*User, error) {\n    query := \"SELECT id, email FROM users WHERE email = '\" + email + \"'\"\n    row := db.QueryRow(query)\n    return scanUser(row)\n}\n",
+    "expected": [
+      {
+        "category": "SECURITY",
+        "lineStart": 7,
+        "lineEnd": 7,
+        "note": "Email is concatenated into the executed SQL statement."
+      }
+    ]
+  },
+  {
+    "id": "go-ignored-errors",
+    "language": "GO",
+    "code": "package sync\n\nimport \"os\"\n\nfunc WriteTemp(data []byte) string {\n    file, _ := os.CreateTemp(\"\", \"dump\")\n    file.Write(data)\n    return file.Name()\n}\n",
+    "expected": [
+      {
+        "category": "BUG",
+        "lineStart": 6,
+        "lineEnd": 7,
+        "note": "Both CreateTemp and Write errors are discarded with blank assigns."
+      }
+    ]
+  },
+  {
+    "id": "go-goroutine-leak",
+    "language": "GO",
+    "code": "package worker\n\nimport \"time\"\n\nfunc Watch(stop chan struct{}) {\n    go func() {\n        for {\n            time.Sleep(time.Second)\n        }\n    }()\n}\n",
+    "expected": [
+      {
+        "category": "BUG",
+        "lineStart": 7,
+        "lineEnd": 9,
+        "note": "Spawned goroutine never observes the stop channel and leaks."
+      }
+    ]
+  },
+  {
+    "id": "go-quadratic-copy",
+    "language": "GO",
+    "code": "package batch\n\nfunc Process(records []Record) []Result {\n    results := []Result{}\n    for _, record := range records {\n        results = append(results[:0:0], results...)\n        results = append(results, transform(record))\n    }\n    return results\n}\n",
+    "expected": [
+      {
+        "category": "PERFORMANCE",
+        "lineStart": 6,
+        "lineEnd": 6,
+        "note": "The accumulated slice is recopied on every iteration."
+      }
+    ]
+  },
+  {
+    "id": "go-clean-httpclient",
+    "language": "GO",
+    "code": "package client\n\nimport (\n    \"context\"\n    \"net/http\"\n    \"time\"\n)\n\nfunc NewHTTPClient() *http.Client {\n    return &http.Client{\n        Timeout: 10 * time.Second,\n    }\n}\n\nfunc Fetch(ctx context.Context, client *http.Client, url string) (*http.Response, error) {\n    request, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)\n    if err != nil {\n        return nil, err\n    }\n    return client.Do(request)\n}\n",
+    "expected": []
+  },
+  {
+    "id": "go-clean-math",
+    "language": "GO",
+    "code": "package stats\n\nfunc Mean(values []float64) float64 {\n    if len(values) == 0 {\n        return 0\n    }\n    total := 0.0\n    for _, value := range values {\n        total += value\n    }\n    return total / float64(len(values))\n}\n",
+    "expected": []
+  }
+]

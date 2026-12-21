@@ -1,0 +1,66 @@
+[
+  {
+    "id": "java-sql-concatenation",
+    "language": "JAVA",
+    "code": "public class UserRepository {\n    private final Connection connection;\n\n    public User findByName(String name) throws SQLException {\n        Statement statement = connection.createStatement();\n        ResultSet result = statement.executeQuery(\n            \"SELECT * FROM users WHERE name = '\" + name + \"'\");\n        return mapUser(result);\n    }\n}\n",
+    "expected": [
+      {
+        "category": "SECURITY",
+        "lineStart": 7,
+        "lineEnd": 7,
+        "note": "User-controlled name is concatenated into the executed SQL text."
+      }
+    ]
+  },
+  {
+    "id": "java-reader-leak",
+    "language": "JAVA",
+    "code": "public class ReportReader {\n    public String readFirstLine(String path) throws IOException {\n        BufferedReader reader = new BufferedReader(new FileReader(path));\n        String line = reader.readLine();\n        return line;\n    }\n}\n",
+    "expected": [
+      {
+        "category": "BUG",
+        "lineStart": 3,
+        "lineEnd": 3,
+        "note": "BufferedReader is never closed because try-with-resources is missing."
+      }
+    ]
+  },
+  {
+    "id": "java-hardcoded-secret",
+    "language": "JAVA",
+    "code": "public class PaymentClient {\n    private static final String SECRET_KEY = \"sk_live_9f3a91c2b7\";\n\n    public String sign(String payload) {\n        return hmac(payload, SECRET_KEY);\n    }\n}\n",
+    "expected": [
+      {
+        "category": "SECURITY",
+        "lineStart": 2,
+        "lineEnd": 2,
+        "note": "Live payment secret is embedded in the class."
+      }
+    ]
+  },
+  {
+    "id": "java-string-concat-loop",
+    "language": "JAVA",
+    "code": "public class CsvBuilder {\n    public String build(List<String> rows) {\n        String output = \"\";\n        for (String row : rows) {\n            output += row + \",\";\n        }\n        return output;\n    }\n}\n",
+    "expected": [
+      {
+        "category": "PERFORMANCE",
+        "lineStart": 5,
+        "lineEnd": 5,
+        "note": "Strings are concatenated inside a loop instead of using a builder."
+      }
+    ]
+  },
+  {
+    "id": "java-clean-service",
+    "language": "JAVA",
+    "code": "public class GreetingService {\n    private final Clock clock;\n\n    public GreetingService(Clock clock) {\n        this.clock = clock;\n    }\n\n    public String greet(LocalTime time) {\n        if (time.isBefore(LocalTime.NOON)) {\n            return \"Good morning\";\n        }\n        return \"Good day\";\n    }\n}\n",
+    "expected": []
+  },
+  {
+    "id": "java-clean-mapper",
+    "language": "JAVA",
+    "code": "public final class UserMapper {\n    private UserMapper() {\n    }\n\n    public static UserDto toDto(User user) {\n        return new UserDto(user.id(), user.email(), user.displayName());\n    }\n}\n",
+    "expected": []
+  }
+]

@@ -1,0 +1,79 @@
+[
+  {
+    "id": "js-sql-injection",
+    "language": "JAVASCRIPT",
+    "code": "const express = require('express');\nconst db = require('./db');\n\nconst app = express();\n\napp.get('/user', async (req, res) => {\n  const rows = await db.query(`SELECT * FROM users WHERE name = '${req.query.name}'`);\n  res.json(rows);\n});\n\nmodule.exports = app;\n",
+    "expected": [
+      {
+        "category": "SECURITY",
+        "lineStart": 7,
+        "lineEnd": 7,
+        "note": "Untrusted query string is interpolated into raw SQL."
+      }
+    ]
+  },
+  {
+    "id": "js-missing-await",
+    "language": "JAVASCRIPT",
+    "code": "async function createUser(payload) {\n  const existing = await findUser(payload.email);\n  if (existing) {\n    throw new Error('User already exists');\n  }\n\n  const user = await repository.insert(payload);\n  notifySignup(user);\n  return user;\n}\n",
+    "expected": [
+      {
+        "category": "BUG",
+        "lineStart": 9,
+        "lineEnd": 9,
+        "note": "Async notification is fired without await, so failures vanish."
+      }
+    ]
+  },
+  {
+    "id": "js-hardcoded-secret",
+    "language": "JAVASCRIPT",
+    "code": "const CONFIG = {\n  apiKey: 'AKIA1234567890EXAMPLE',\n  region: 'eu-west-1',\n};\n\nfunction signRequest(request) {\n  request.headers['X-Api-Key'] = CONFIG.apiKey;\n  return request;\n}\n\nmodule.exports = { signRequest };\n",
+    "expected": [
+      {
+        "category": "SECURITY",
+        "lineStart": 2,
+        "lineEnd": 2,
+        "note": "Cloud credential is hard-coded in source."
+      }
+    ]
+  },
+  {
+    "id": "js-quadratic-deduplicate",
+    "language": "JAVASCRIPT",
+    "code": "function deduplicate(items) {\n  const result = [];\n  for (const item of items) {\n    if (!result.includes(item)) {\n      result.push(item);\n    }\n  }\n  return result;\n}\n",
+    "expected": [
+      {
+        "category": "PERFORMANCE",
+        "lineStart": 4,
+        "lineEnd": 5,
+        "note": "Array.includes inside the loop makes deduplication quadratic."
+      }
+    ]
+  },
+  {
+    "id": "js-swallowed-exception",
+    "language": "JAVASCRIPT",
+    "code": "function parseSettings(raw) {\n  try {\n    return JSON.parse(raw);\n  } catch (error) {\n    return {};\n  }\n}\n",
+    "expected": [
+      {
+        "category": "CODE_QUALITY",
+        "lineStart": 4,
+        "lineEnd": 5,
+        "note": "Invalid input is silently replaced with an empty object."
+      }
+    ]
+  },
+  {
+    "id": "js-clean-validation",
+    "language": "JAVASCRIPT",
+    "code": "function isEmail(value) {\n  if (typeof value !== 'string') {\n    return false;\n  }\n  return /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/u.test(value);\n}\n\nmodule.exports = { isEmail };\n",
+    "expected": []
+  },
+  {
+    "id": "js-clean-throttle",
+    "language": "JAVASCRIPT",
+    "code": "function createThrottle(limit, intervalMs) {\n  let tokens = limit;\n  let lastRefill = Date.now();\n\n  return function acquire() {\n    const now = Date.now();\n    const elapsed = now - lastRefill;\n    if (elapsed >= intervalMs) {\n      tokens = limit;\n      lastRefill = now;\n    }\n    if (tokens > 0) {\n      tokens -= 1;\n      return true;\n    }\n    return false;\n  };\n}\n\nmodule.exports = { createThrottle };\n",
+    "expected": []
+  }
+]

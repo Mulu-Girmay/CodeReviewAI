@@ -113,6 +113,18 @@ describe('review reuse by content hash', () => {
       } finally {
         await prisma.user.delete({ where: { id: otherUser.id } });
       }
+
+      // The real AI completion recorded usage; the cached completion did not.
+      const [originalUsage, providerActivities] = await Promise.all([
+        prisma.usageRecord.findFirst({
+          where: { userId: user.id, reviewCount: { gte: 1 } },
+        }),
+        prisma.providerActivity.findMany({ where: { reviewId: original.id } }),
+      ]);
+      expect(originalUsage?.reviewCount).toBe(1);
+      expect(providerActivities).toHaveLength(1);
+      expect(providerActivities[0].provider).toBe('mock');
+      expect(await prisma.providerActivity.count({ where: { reviewId: reused.id } })).toBe(0);
     } finally {
       await prisma.user.delete({ where: { id: user.id } });
     }
