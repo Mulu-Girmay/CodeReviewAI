@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import auditRouter from '../modules/audit/audit.routes.js';
-import authRouter from '../modules/auth/auth.routes';
+import authRouter from '../modules/auth/auth.routes.js';
 import reviewRouter from '../modules/reviews/review.routes.js';
 import userRouter from '../modules/users/user.routes.js';
 

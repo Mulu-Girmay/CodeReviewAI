@@ -238,6 +238,25 @@ describe('reviewWorker', () => {
     expect(completeReviewMock).not.toHaveBeenCalled();
   });
 
+  it('should record PROVIDERS_UNAVAILABLE when the AI provider is down on the final attempt', async () => {
+    claimReviewMock.mockResolvedValue(true);
+    getReviewSourceMock.mockResolvedValue(source);
+    analyzeReviewMock.mockRejectedValue(
+      Object.assign(new Error('Service Unavailable'), { status: 503 }),
+    );
+    failReviewMock.mockResolvedValue(undefined);
+
+    await expect(workerProcessors[0]({ ...job, attemptsMade: 2 })).rejects.toThrow(
+      'Service Unavailable',
+    );
+
+    expect(failReviewMock).toHaveBeenCalledWith(
+      reviewId,
+      'PROVIDERS_UNAVAILABLE',
+      'The AI service is temporarily unavailable. Please try again in a few minutes.',
+    );
+  });
+
   it('should skip completion when the review is no longer PROCESSING', async () => {
     claimReviewMock.mockResolvedValue(true);
     getReviewSourceMock.mockResolvedValue(source);

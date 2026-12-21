@@ -18,7 +18,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "worker:dev": "tsx watch src/worker.ts",
-    "rag:ingest": "tsx src/scripts/ingest-knowledge.ts"
+    "rag:ingest": "tsx src/scripts/ingest-knowledge.ts",
+    "rag:ingest:prod": "node dist/scripts/ingest-knowledge.js"
   },
   "keywords": [],
   "author": "",

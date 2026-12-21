@@ -188,7 +188,7 @@ describe('review queue integration — full async workflow', () => {
     expect(completedReview.summary).toBeTruthy();
     expect(completedReview.provider).toBe('mock');
     expect(completedReview.model).toBe('mock-v1');
-    expect(completedReview.promptVersion).toBe('code-review-v1');
+    expect(completedReview.promptVersion).toBe('code-review-v2-rag');
     expect(completedReview.startedAt).not.toBeNull();
     expect(completedReview.finishedAt).not.toBeNull();
     expect(completedReview.attemptCount).toBe(1);

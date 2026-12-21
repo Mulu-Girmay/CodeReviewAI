@@ -211,6 +211,46 @@ describe('useAuthInitialization', () => {
   })
 
   // -------------------------------------------------------------------------
+  describe('Cross-tab refresh lock', () => {
+    afterEach(() => {
+      Reflect.deleteProperty(navigator, 'locks')
+    })
+
+    it('refreshes under the shared lock using the token another tab stored while waiting', async () => {
+      tokenStorage.setRefreshToken('old-refresh-token')
+
+      const request = vi.fn(async (_name: string, callback: () => Promise<unknown>) => {
+        // Simulates another tab rotating the token while this tab waits for the lock.
+        tokenStorage.setRefreshToken('rotated-by-other-tab')
+        return callback()
+      })
+      Object.defineProperty(navigator, 'locks', { value: { request }, configurable: true })
+
+      const refreshSpy = vi
+        .spyOn(authApi.endpoints.refreshTokens, 'initiate')
+        .mockReturnValue(
+          makeSuccessThunk(mockRefreshResponse) as unknown as ReturnType<
+            typeof authApi.endpoints.refreshTokens.initiate
+          >,
+        )
+      vi.spyOn(authApi.endpoints.getMe, 'initiate').mockReturnValue(
+        makeSuccessThunk(mockProfileResponse) as unknown as ReturnType<
+          typeof authApi.endpoints.getMe.initiate
+        >,
+      )
+
+      const store = makeStore()
+      renderHook(() => useAuthInitialization(), { wrapper: makeWrapper(store) })
+
+      await waitFor(() => expect(store.getState().auth.isInitialized).toBe(true))
+
+      expect(request).toHaveBeenCalledWith('auth-token-refresh', expect.any(Function))
+      expect(refreshSpy).toHaveBeenCalledWith({ refreshToken: 'rotated-by-other-tab' })
+      expect(store.getState().auth.isAuthenticated).toBe(true)
+    })
+  })
+
+  // -------------------------------------------------------------------------
   describe('Failed restoration — refresh fails', () => {
     it('clears tokens and Redux state, stays unauthenticated, completes initialization', async () => {
       tokenStorage.setRefreshToken('expired-refresh-token')

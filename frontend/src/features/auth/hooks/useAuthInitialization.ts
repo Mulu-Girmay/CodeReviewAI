@@ -31,9 +31,16 @@ export const useAuthInitialization = () => {
 
       try {
         // Step 1: Exchange the stored refresh token for a new token pair.
-        const refreshResult = await dispatch(
-          authApi.endpoints.refreshTokens.initiate({ refreshToken }),
-        )
+        // Take the same cross-tab lock as baseApi, so two tabs that open at the same
+        // moment do not both spend the same one-time refresh token.
+        const refresh = async () => {
+          // Another tab may have rotated the token while this tab waited for the lock.
+          const latest = tokenStorage.getRefreshToken() ?? refreshToken
+          return dispatch(authApi.endpoints.refreshTokens.initiate({ refreshToken: latest }))
+        }
+        const refreshResult = await (typeof navigator !== 'undefined' && navigator.locks?.request
+          ? navigator.locks.request('auth-token-refresh', refresh)
+          : refresh())
 
         if ('error' in refreshResult) {
           throw new Error('Refresh failed')

@@ -32,6 +32,7 @@ describe('OpenAIAdapter', () => {
         locationUnverified: false,
         recommendation: 'Check the value before accessing it.',
         suggestedCode: null,
+        guidelineIds: [],
       },
     ],
   };

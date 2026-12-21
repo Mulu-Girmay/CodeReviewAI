@@ -1,6 +1,5 @@
 import { Worker } from 'bullmq';
 import type { ConnectionOptions } from 'bullmq';
-import { FailureReason } from '../../generated/prisma/enums.js';
 import { redisConnection } from '../../infrastructure/queue/redis.connection.js';
 import logger from '../../infrastructure/logger/winston.js';
 import { REVIEW_QUEUE_NAME, type ReviewJobData } from './review.queue.js';
@@ -12,6 +11,7 @@ import {
   releaseReviewForRetry,
 } from './review.service.js';
 import { reviewAIService } from './review-ai.service.js';
+import { classifyReviewFailure } from './review-failure.js';
 
 type ReviewJob = {
   id?: string;
@@ -62,11 +62,8 @@ export async function processReviewJob(job: ReviewJob): Promise<ProcessReviewJob
     const isFinalAttempt = job.attemptsMade + 1 >= (job.opts.attempts ?? 1);
 
     if (isFinalAttempt) {
-      await failReview(
-        reviewId,
-        FailureReason.INTERNAL_ERROR,
-        'Review processing failed after all retry attempts',
-      );
+      const failure = classifyReviewFailure(error);
+      await failReview(reviewId, failure.reason, failure.message);
     } else {
       await releaseReviewForRetry(reviewId);
     }

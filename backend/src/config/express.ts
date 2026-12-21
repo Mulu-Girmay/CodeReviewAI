@@ -38,8 +38,9 @@ export const createExpressApp = (): Express => {
     return next();
   });
 
-  // Allow JSON encoding overhead beyond the review source-code limit.
-  app.use('/api/reviews', express.json({ limit: '2mb' }));
+  // The source code limit is 1 MiB of raw text, but JSON escaping can make a byte
+  // up to 6 bytes long (\u00XX for control characters). 7 MB covers that worst case.
+  app.use('/api/reviews', express.json({ limit: '7mb' }));
 
   // Keep the default body limit for other routes.
   app.use(express.json());
