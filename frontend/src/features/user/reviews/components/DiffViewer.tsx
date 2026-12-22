@@ -170,7 +170,7 @@ export function DiffViewer({ original, revised, contextLines = 3 }: DiffViewerPr
                 </td>
                 <td className={`px-3 py-0.5 ${lineClass[row.kind]}`}>
                   <span className={signClass[row.kind]}>{rowSign(row.kind)} </span>
-                  {row.kind === 'collapsed' ? '' : row.line}
+                  {row.line}
                 </td>
               </tr>
             )

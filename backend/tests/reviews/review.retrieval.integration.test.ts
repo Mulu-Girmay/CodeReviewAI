@@ -190,6 +190,7 @@ describe('Review retrieval API', () => {
         'lineCount',
         'attemptCount',
         'reused',
+        'explanationLevel',
         'summary',
         'fixedCode',
         'provider',

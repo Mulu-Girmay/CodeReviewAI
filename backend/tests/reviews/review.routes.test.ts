@@ -90,7 +90,10 @@ describe('POST /api/reviews', () => {
 
     expect(response.status).toBe(201);
     expect(response.body.data.id).toBe('review-123');
-    expect(createReviewMock).toHaveBeenCalledWith(authenticatedUser, input);
+    expect(createReviewMock).toHaveBeenCalledWith(authenticatedUser, {
+      ...input,
+      explanationLevel: 'standard',
+    });
   });
 
   it('rejects a userId supplied in the request body', async () => {

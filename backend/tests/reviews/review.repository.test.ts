@@ -521,6 +521,7 @@ describe('createReviewRecord', () => {
         lineCount: true,
         attemptCount: true,
         reused: true,
+        explanationLevel: true,
         summary: true,
         fixedCode: true,
         provider: true,
