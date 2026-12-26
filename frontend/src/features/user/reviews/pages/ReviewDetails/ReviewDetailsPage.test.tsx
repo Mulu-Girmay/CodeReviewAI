@@ -138,9 +138,7 @@ describe('ReviewDetailsPage', () => {
 
     // Fixed code is hidden at top until clicked, then pops up in a modal with diff + full tabs
     expect(screen.queryByRole('textbox', { name: 'Fixed source code' })).not.toBeInTheDocument()
-    await user.click(
-      screen.getByRole('button', { name: /View fixed code that solves all issues/i }),
-    )
+    await user.click(screen.getByRole('button', { name: /View fixed code/i }))
     // Modal opens on the diff tab by default
     expect(
       screen.getByRole('region', { name: /Diff between original and fixed code/i }),
@@ -237,21 +235,25 @@ describe('ReviewDetailsPage', () => {
     )
   })
 
-  it('filters findings by their text', async () => {
-    const user = userEvent.setup()
+  it('hides findings search and exposes fixed-code download in the header', () => {
     renderPage()
 
-    await user.type(screen.getByRole('textbox', { name: 'Search findings' }), 'not present')
-
-    expect(screen.queryByText('Potential SQL injection')).not.toBeInTheDocument()
-    expect(screen.getByText('No findings in this filter')).toBeInTheDocument()
+    expect(screen.queryByRole('textbox', { name: 'Search findings' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Download fixed code' })).toBeEnabled()
+    expect(screen.queryByRole('button', { name: 'Copy fixed code' })).not.toBeInTheDocument()
   })
 
-  it('shows the delete confirmation before deleting a review', async () => {
+  it('shows the delete confirmation from the source code actions menu', async () => {
     const user = userEvent.setup()
     renderPage()
 
-    await user.click(screen.getByRole('button', { name: 'Delete' }))
+    expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Source code actions' }))
+    expect(screen.getByRole('menuitem', { name: 'Edit' })).toBeInTheDocument()
+    expect(screen.getByRole('menuitem', { name: 'Refresh' })).toBeDisabled()
+    await user.click(screen.getByRole('menuitem', { name: 'Delete' }))
+
     expect(screen.getByRole('dialog', { name: 'Delete this review?' })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Delete review' }))
 
