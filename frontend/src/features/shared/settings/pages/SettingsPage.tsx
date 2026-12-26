@@ -42,7 +42,7 @@ export function SettingsPage() {
         </p>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid max-w-xl gap-5 lg:grid-rows-2">
         <AppCard>
           <div className="mb-5 flex items-start gap-3">
             <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-background text-text-secondary">
