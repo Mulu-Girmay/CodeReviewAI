@@ -58,11 +58,49 @@ describe('DiffViewer in the fixed-code modal', () => {
     expect(
       screen.getByRole('region', { name: /Diff between original and fixed code/i }),
     ).toBeInTheDocument()
-    // The changed line's content is visible
-    expect(screen.getByText('const b = 42;')).toBeInTheDocument()
-    expect(screen.getByText('const b = 2;')).toBeInTheDocument()
+    // The changed line's full content is preserved across syntax tokens
+    const rows = screen.getAllByRole('row')
+    const rowTexts = rows.map((row) => row.textContent ?? '')
+    expect(rowTexts.some((text) => text.includes('const b = 42;'))).toBe(true)
+    expect(rowTexts.some((text) => text.includes('const b = 2;'))).toBe(true)
 
     // The user attribute is used but we just want to confirm interactive setup doesn't crash
     expect(user).toBeTruthy()
+  })
+
+  it('applies syntax highlighting tokens for keywords, numbers, strings, and comments', () => {
+    const { container } = render(
+      <DiffViewer
+        language="TYPESCRIPT"
+        original={'const msg: string = "old"; // note\n'}
+        revised={'const msg: string = "new";\nconst count = 42;\n'}
+      />,
+    )
+
+    expect(container.querySelectorAll('[data-token="keyword"]').length).toBeGreaterThan(0)
+    expect(container.querySelectorAll('[data-token="type"]').length).toBeGreaterThan(0)
+    expect(container.querySelectorAll('[data-token="string"]').length).toBeGreaterThan(0)
+    expect(container.querySelectorAll('[data-token="number"]').length).toBeGreaterThan(0)
+    expect(container.querySelectorAll('[data-token="comment"]').length).toBeGreaterThan(0)
+  })
+
+  it('highlights Python keywords, literals, and # comments', () => {
+    const { container } = render(
+      <DiffViewer
+        language="PYTHON"
+        original={'def check():\n    return None # empty\n'}
+        revised={'def check():\n    return True\n'}
+      />,
+    )
+
+    expect(
+      Array.from(container.querySelectorAll('[data-token="keyword"]')).map((el) => el.textContent),
+    ).toContain('return')
+    expect(
+      Array.from(container.querySelectorAll('[data-token="literal"]')).map((el) => el.textContent),
+    ).toContain('True')
+    expect(
+      Array.from(container.querySelectorAll('[data-token="comment"]')).map((el) => el.textContent),
+    ).toContain('# empty')
   })
 })

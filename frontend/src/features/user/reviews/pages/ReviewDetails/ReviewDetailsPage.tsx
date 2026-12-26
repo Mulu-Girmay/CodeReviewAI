@@ -312,7 +312,7 @@ function FixedCodeModal({
 
       {view === 'diff' ? (
         originalCode ? (
-          <DiffViewer original={originalCode} revised={fixedCode} />
+          <DiffViewer original={originalCode} revised={fixedCode} language={language} />
         ) : (
           <p className="text-sm text-text-secondary">
             Original source code is not available to compare against.

@@ -1,9 +1,11 @@
 import { useMemo } from 'react'
 import { diffLines, type Change } from 'diff'
+import { HighlightedCode } from './highlightLine'
 
 interface DiffViewerProps {
   original: string
   revised: string
+  language?: string
   /**
    * How many unchanged lines to show above/below each changed region before
    * collapsing the rest into an ellipsis row. Defaults to 3.
@@ -123,7 +125,7 @@ function rowSign(kind: DiffRow['kind']): string {
   return ' '
 }
 
-export function DiffViewer({ original, revised, contextLines = 3 }: DiffViewerProps) {
+export function DiffViewer({ original, revised, language, contextLines = 3 }: DiffViewerProps) {
   const rows = useMemo(() => {
     const changes = diffLines(original, revised)
     return buildRows(changes, contextLines)
@@ -168,9 +170,9 @@ export function DiffViewer({ original, revised, contextLines = 3 }: DiffViewerPr
                 >
                   {gutterLabel(row)}
                 </td>
-                <td className={`px-3 py-0.5 ${lineClass[row.kind]}`}>
+                <td className={`whitespace-pre px-3 py-0.5 ${lineClass[row.kind]}`}>
                   <span className={signClass[row.kind]}>{rowSign(row.kind)} </span>
-                  {row.line}
+                  <HighlightedCode line={row.line} language={language} />
                 </td>
               </tr>
             )
