@@ -10,9 +10,9 @@ permissions:
   contents: read
 
 jobs:
-  # ==================================
+  # -------------------------
   # Frontend CI
-  # ==================================
+  # -------------------------
   frontend:
     name: Frontend CI
     runs-on: ubuntu-latest
@@ -47,9 +47,9 @@ jobs:
       - name: Check formatting
         run: npm run format:check
 
-  # ==================================
+  # -------------------------
   # Backend CI
-  # ==================================
+  # -------------------------
   backend:
     name: Backend CI
     runs-on: ubuntu-latest
@@ -69,13 +69,20 @@ jobs:
           --health-timeout 5s
           --health-retries 5
 
-    # These variables are available to backend CI steps.
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
     env:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/code_review_assistant_test
-
       JWT_ACCESS_SECRET: ci-access-secret-for-testing-only-123456789
       JWT_REFRESH_SECRET: ci-refresh-secret-for-testing-only-123456789
-
       EMAIL_USER: ci@example.com
       EMAIL_APP_PASSWORD: ci-test-password
       EMAIL_FROM: ci@example.com
@@ -115,9 +122,9 @@ jobs:
       - name: Check formatting
         run: npm run format:check
 
-  # ==================================
-  # Docker Build and Publish
-  # ==================================
+  # -------------------------
+  # Docker Build and Push
+  # -------------------------
   docker:
     name: Build and Push Docker Images
     runs-on: ubuntu-latest
@@ -126,7 +133,6 @@ jobs:
       - frontend
       - backend
 
-    # Only publish images after successful CI on main.
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
 
     permissions:
@@ -147,7 +153,6 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      # Backend image
       - name: Build and push backend image
         uses: docker/build-push-action@v6
         with:
@@ -159,7 +164,6 @@ jobs:
           cache-from: type=gha,scope=backend
           cache-to: type=gha,mode=max,scope=backend
 
-      # Verify frontend production API URL
       - name: Verify frontend API URL
         env:
           VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
@@ -169,7 +173,6 @@ jobs:
             exit 1
           fi
 
-      # Frontend image
       - name: Build and push frontend image
         uses: docker/build-push-action@v6
         with:
