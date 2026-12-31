@@ -80,6 +80,7 @@ jobs:
       EMAIL_APP_PASSWORD: ci-test-password
       EMAIL_FROM: ci@example.com
       FRONTEND_URL: http://localhost:5173
+      AI_PROVIDER: mock
 
     defaults:
       run:
