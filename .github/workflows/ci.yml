@@ -61,6 +61,17 @@ jobs:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: code_review_assistant_test
+
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/code_review_assistant_test
+
+          JWT_ACCESS_SECRET: ci-access-secret-for-testing-only-123456789
+          JWT_REFRESH_SECRET: ci-refresh-secret-for-testing-only-123456789
+
+          EMAIL_USER: ci@example.com
+          EMAIL_APP_PASSWORD: ci-test-password
+          EMAIL_FROM: ci@example.com
+          FRONTEND_URL: http://localhost:5173
+
         ports:
           - 5432:5432
         options: >-
