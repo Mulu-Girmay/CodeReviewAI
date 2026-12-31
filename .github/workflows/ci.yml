@@ -41,7 +41,7 @@ jobs:
       - name: Check formatting
         run: npm run format:check
 
-    backend:
+  backend:
     name: Backend CI
     runs-on: ubuntu-latest
 
@@ -66,3 +66,7 @@ jobs:
     defaults:
       run:
         working-directory: backend
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
